@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.rdvnrslnn.aracbakim"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.rdvnrslnn.aracbakim"
