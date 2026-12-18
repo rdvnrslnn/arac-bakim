@@ -1,0 +1,1 @@
+# Şimdilik ek kural yok.

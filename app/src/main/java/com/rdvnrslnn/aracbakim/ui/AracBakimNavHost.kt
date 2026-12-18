@@ -1,0 +1,65 @@
+package com.rdvnrslnn.aracbakim.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormScreen
+import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
+
+private object Routes {
+    const val HOME = "home"
+    const val NEW_VEHICLE = "vehicle/new"
+    const val EDIT_VEHICLE = "vehicle/edit/{${VehicleFormViewModel.ARG_VEHICLE_ID}}"
+    fun editVehicle(id: Long) = "vehicle/edit/$id"
+}
+
+/**
+ * Uygulamanın ekranlar arası geçiş haritası.
+ * Hiç araç yoksa doğrudan araç ekleme ekranı açılır; araç eklenince ana ekrana geçilir.
+ */
+@Composable
+fun AracBakimNavHost(
+    mainViewModel: MainViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by mainViewModel.uiState.collectAsStateWithLifecycle()
+
+    when (val s = state) {
+        MainUiState.Loading -> Box(Modifier.fillMaxSize())
+
+        // İlk açılış: araç eklenince veritabanı değişir ve bu ekran kendiliğinden Ready'ye geçer.
+        MainUiState.NoVehicle -> VehicleFormScreen(onDone = {}, isFirstVehicle = true)
+
+        is MainUiState.Ready -> {
+            val navController = rememberNavController()
+            NavHost(navController = navController, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {
+                    HomeScreen(
+                        state = s,
+                        onSelectVehicle = mainViewModel::selectVehicle,
+                        onAddVehicle = { navController.navigate(Routes.NEW_VEHICLE) },
+                        onEditVehicle = { navController.navigate(Routes.editVehicle(s.selected.id)) },
+                        onUpdateKm = { km -> mainViewModel.updateKm(s.selected, km) },
+                    )
+                }
+                composable(Routes.NEW_VEHICLE) {
+                    VehicleFormScreen(onDone = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.EDIT_VEHICLE,
+                    arguments = listOf(navArgument(VehicleFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
+                ) {
+                    VehicleFormScreen(onDone = { navController.popBackStack() })
+                }
+            }
+        }
+    }
+}
