@@ -1,0 +1,6 @@
+// Projenin en üst seviye derleme dosyası. Eklentiler burada tanımlanır, app modülünde kullanılır.
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.ksp) apply false
+}
