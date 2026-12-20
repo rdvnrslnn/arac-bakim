@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -45,7 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.PartStatus
-import com.rdvnrslnn.aracbakim.data.Reminder
+import com.rdvnrslnn.aracbakim.ui.dates.SummaryDate
 import com.rdvnrslnn.aracbakim.ui.dates.daysText
 import com.rdvnrslnn.aracbakim.ui.dates.reminderColor
 import com.rdvnrslnn.aracbakim.ui.maintenance.ColorDot
@@ -73,7 +74,7 @@ fun SummaryScreen(
     onAddMaintenance: () -> Unit = {},
     onOpenFuel: () -> Unit = {},
     onAddFuel: () -> Unit = {},
-    upcomingDates: List<Reminder> = emptyList(),
+    upcomingDates: List<SummaryDate> = emptyList(),
     onOpenDates: () -> Unit = {},
 ) {
     var showKmDialog by remember { mutableStateOf(false) }
@@ -87,7 +88,11 @@ fun SummaryScreen(
     ) {
         VehicleCard(vehicle = vehicle, onEdit = onEditVehicle)
 
-        NearestMaintenanceCard(upcomingParts, onClick = onOpenMaintenance)
+        NearestMaintenanceCard(
+            upcomingParts,
+            onClick = onOpenMaintenance,
+            onAddMaintenance = onAddMaintenance,
+        )
         UpcomingDatesCard(upcomingDates, onClick = onOpenDates)
         MonthCostCard(fuel = fuelMonthCost, maintenance = maintenanceMonthCost, onClick = onOpenFuel)
 
@@ -143,7 +148,11 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit) {
 
 /** En acil 2 parça: "Motor yağı · 2.350 km kaldı". Hiç bakım kaydı yoksa açıklama gösterir. */
 @Composable
-private fun NearestMaintenanceCard(upcoming: List<PartStatus>, onClick: () -> Unit) {
+private fun NearestMaintenanceCard(
+    upcoming: List<PartStatus>,
+    onClick: () -> Unit,
+    onAddMaintenance: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -152,10 +161,16 @@ private fun NearestMaintenanceCard(upcoming: List<PartStatus>, onClick: () -> Un
                 Text("En yakın bakım", style = MaterialTheme.typography.titleMedium)
                 if (upcoming.isEmpty()) {
                     Text(
-                        "İlk bakım kaydını eklediğinde her parça için kaç km kaldığı burada görünecek.",
+                        "Parçaların son değiştiği km'yi girersen her biri için kaç km kaldığı burada görünür.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onClick, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
+                            Text("Son değişimleri gir")
+                        }
+                        TextButton(onClick = onAddMaintenance) { Text("Bakım ekle") }
+                    }
                 }
                 upcoming.forEach { status ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,9 +210,9 @@ private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit
     }
 }
 
-/** En yakın 3 tarih: "Araç muayenesi · 7 gün kaldı". */
+/** Önümüzdeki 60 gündeki tarihler ve girilmemiş önemli tarihler. */
 @Composable
-private fun UpcomingDatesCard(upcoming: List<Reminder>, onClick: () -> Unit) {
+private fun UpcomingDatesCard(upcoming: List<SummaryDate>, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -206,21 +221,21 @@ private fun UpcomingDatesCard(upcoming: List<Reminder>, onClick: () -> Unit) {
                 Text("Yaklaşan tarihler", style = MaterialTheme.typography.titleMedium)
                 if (upcoming.isEmpty()) {
                     Text(
-                        "Muayene, sigorta ve kasko tarihlerini Tarihler sekmesinden girdiğinde en yakın 3 tarih burada görünür.",
+                        "Önümüzdeki 60 gün içinde muayene, sigorta, kasko, MTV ya da lastik tarihi yok.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                upcoming.forEach { reminder ->
-                    val days = reminder.daysLeft()
+                upcoming.forEach { item ->
+                    val color = reminderColor(item.daysLeft)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ColorDot(reminderColor(days))
+                        ColorDot(color)
                         Spacer(Modifier.width(8.dp))
-                        Text(reminder.type.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(item.type.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Text(
-                            days?.let(::daysText).orEmpty(),
+                            item.daysLeft?.let(::daysText) ?: "Tarihi gir",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = reminderColor(days),
+                            color = if (item.daysLeft == null) MaterialTheme.colorScheme.primary else color,
                             fontWeight = FontWeight.Medium,
                         )
                     }

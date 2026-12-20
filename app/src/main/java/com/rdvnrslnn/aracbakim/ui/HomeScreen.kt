@@ -55,6 +55,7 @@ import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.PartIntervalDialog
+import com.rdvnrslnn.aracbakim.ui.maintenance.QuickStartDialog
 import com.rdvnrslnn.aracbakim.ui.summary.SummaryScreen
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -100,6 +101,12 @@ fun HomeScreen(
     val upcomingDates by datesVm.upcoming.collectAsStateWithLifecycle()
     val permission = rememberNotificationPermission()
     val app = LocalContext.current.applicationContext as AracBakimApp
+    // Araç eklendikten sonra bir kez "son yağ bakımı" sorulur (yağ takip edilen araçlarda).
+    var quickStartDismissed by remember(state.selected.id) {
+        mutableStateOf(app.settingsRepository.quickStartShown(state.selected.id))
+    }
+    val showQuickStart = !quickStartDismissed && maintenance.noPartInfo && maintenance.records.isEmpty() &&
+        maintenance.tracked.any { it.part.name in MaintenanceViewModel.OIL_PARTS }
     // Tarihler sekmesi ilk kez açılınca bildirim izni bir kez sorulur.
     LaunchedEffect(tab) {
         if (tab == Tab.DATES && !permission.granted && !app.settingsRepository.notificationPermissionAsked) {
@@ -186,9 +193,23 @@ fun HomeScreen(
         }
     }
 
+    if (showQuickStart) {
+        val close = {
+            app.settingsRepository.setQuickStartShown(state.selected.id)
+            quickStartDismissed = true
+        }
+        QuickStartDialog(
+            vehicleName = state.selected.displayName,
+            currentKm = state.selected.currentKm,
+            onSave = { km, date -> maintenanceVm.setLastOilChange(km, date); close() },
+            onSkip = close,
+        )
+    }
+
     editingPart?.let { part ->
         PartIntervalDialog(
             part = part,
+            lastChange = maintenance.tracked.firstOrNull { it.part.id == part.id }?.lastChange,
             onDismiss = { editingPart = null },
             onSave = { maintenanceVm.updatePart(it); editingPart = null },
         )

@@ -17,7 +17,10 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Tarihler sekmesi: muayene, trafik sigortası, kasko, MTV (Ocak ve Temmuz) ve kış/yaz lastiği tarihleri, kalan gün, "Yenilendi" düğmesi ve TÜVTÜRK randevu bağlantısı
 - Bildirimler: tarihlerden 30, 7 ve 1 gün önce, son gün ve tarih geçince (her sabah kontrol edilir)
 - Ayarlar: haftalık ya da aylık "Güncel km'ni gir" hatırlatması, bildirim izni
-- Özet'te yaklaşan 3 tarih
+- Özet'te yaklaşan 3 tarih; muayene, sigorta ya da kasko tarihi girilmemişse "Tarihi gir" hatırlatması
+- Araç eklenince bir kez "Son yağ bakımı hangi km'deydi?" sorusu (bilinmiyorsa atlanabilir)
+- Her parça için "son değiştiği km ve tarih" girilebilir; kayıt olmadan da kalan km hesaplanır
+- Boş ekranlarda nereden başlanacağını gösteren ipuçları, mavi renk teması (açık ve koyu)
 
 ## Teknik bilgi
 

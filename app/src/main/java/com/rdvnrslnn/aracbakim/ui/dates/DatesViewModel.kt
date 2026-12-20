@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.Reminder
 import com.rdvnrslnn.aracbakim.data.ReminderRepository
+import com.rdvnrslnn.aracbakim.data.ReminderType
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** Özet'teki bir tarih satırı. daysLeft = null ise tarih henüz girilmedi. */
+data class SummaryDate(val type: ReminderType, val daysLeft: Long?)
 
 class DatesViewModel(vehicleId: Long, private val repository: ReminderRepository) : ViewModel() {
 
@@ -18,9 +22,9 @@ class DatesViewModel(vehicleId: Long, private val repository: ReminderRepository
         .map { list -> list.sortedBy { it.type.ordinal } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Özet için: açık ve tarihi belli olanlardan en yakın 3 tanesi. */
-    val upcoming: StateFlow<List<Reminder>> = reminders
-        .map { list -> upcomingOf(list, LocalDate.now()) }
+    /** Özet için: önümüzdeki 60 gündeki tarihler ve girilmemiş önemli tarihler (en fazla 3). */
+    val upcoming: StateFlow<List<SummaryDate>> = reminders
+        .map { list -> summaryOf(list, LocalDate.now()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setDate(reminder: Reminder, date: LocalDate) {
@@ -36,9 +40,23 @@ class DatesViewModel(vehicleId: Long, private val repository: ReminderRepository
     }
 
     companion object {
-        fun upcomingOf(list: List<Reminder>, today: LocalDate, count: Int = 3): List<Reminder> =
-            list.filter { it.enabled && it.nextDue(today) != null }
-                .sortedBy { it.daysLeft(today) }
-                .take(count)
+        /** Özet'te bu kadar gün içindeki tarihler "yaklaşan" sayılır. */
+        const val UPCOMING_DAYS = 60L
+
+        /** Tarihi girilmemişse Özet'te hatırlatılan türler. */
+        private val IMPORTANT = setOf(ReminderType.MUAYENE, ReminderType.TRAFIK_SIGORTASI, ReminderType.KASKO)
+
+        fun summaryOf(list: List<Reminder>, today: LocalDate, count: Int = 3): List<SummaryDate> {
+            val soon = list
+                .filter { it.enabled }
+                .mapNotNull { r -> r.daysLeft(today)?.let { SummaryDate(r.type, it) } }
+                .filter { it.daysLeft!! <= UPCOMING_DAYS }
+                .sortedBy { it.daysLeft }
+            val missing = list
+                .filter { it.enabled && it.type in IMPORTANT && it.dueDateEpochDay == null }
+                .sortedBy { it.type.ordinal }
+                .map { SummaryDate(it.type, null) }
+            return (soon + missing).take(count)
+        }
     }
 }

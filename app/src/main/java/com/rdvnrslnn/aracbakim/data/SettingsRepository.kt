@@ -64,6 +64,13 @@ class SettingsRepository(context: Context) {
             prefs.edit().putBoolean(KEY_PERM_ASKED, value).apply()
         }
 
+    /** Araç için "son yağ bakımı" sorusu gösterildi mi. */
+    fun quickStartShown(vehicleId: Long): Boolean = prefs.getBoolean("quick_start_$vehicleId", false)
+
+    fun setQuickStartShown(vehicleId: Long) {
+        prefs.edit().putBoolean("quick_start_$vehicleId", true).apply()
+    }
+
     private companion object {
         const val KEY_KM_FREQ = "km_reminder_frequency"
         const val KEY_KM_DOW = "km_reminder_day_of_week"

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +49,10 @@ fun MaintenanceScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { SectionTitle("Parça durumu", "Aralığı değiştirmek için parçaya dokun.") }
+        if (state.noPartInfo) {
+            item { StartHintCard() }
+        }
+        item { SectionTitle("Parça durumu", "Son değişimi ya da aralığı girmek için parçaya dokun.") }
         items(state.tracked, key = { "p${it.part.id}" }) { status ->
             PartStatusRow(status, onClick = { onEditPart(status.part) })
         }
@@ -80,6 +84,24 @@ fun MaintenanceScreen(
         }
         items(state.records, key = { "r${it.id}" }) { record ->
             RecordRow(record, onClick = { onOpenRecord(record.id) })
+        }
+    }
+}
+
+/** Yeni kullanıcıya ne yapacağını anlatan kart. */
+@Composable
+private fun StartHintCard() {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Nereden başlamalı?", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Geçmiş bakımları tek tek girmen gerekmez. Aşağıdaki parçalara dokunup son değiştiği km'yi yaz; " +
+                    "kalan km hemen hesaplanır. Bundan sonraki bakımları \"Bakım ekle\" ile girersin.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
