@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,7 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
+import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
+import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
+import com.rdvnrslnn.aracbakim.ui.maintenance.PartIntervalDialog
 import com.rdvnrslnn.aracbakim.ui.summary.SummaryScreen
 import kotlinx.coroutines.launch
 
@@ -58,8 +65,18 @@ fun HomeScreen(
     onAddVehicle: () -> Unit,
     onEditVehicle: () -> Unit,
     onUpdateKm: (Int) -> Boolean,
+    onAddMaintenance: () -> Unit,
+    onOpenMaintenanceRecord: (Long) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.SUMMARY) }
+    // Seçili araca ait bakım verisi. Araç değişince key değiştiği için yenisi oluşur.
+    val maintenanceVm: MaintenanceViewModel = viewModel(
+        key = "maintenance-${state.selected.id}",
+        factory = AppViewModelProvider.maintenance(state.selected.id),
+    )
+    val maintenance by maintenanceVm.uiState.collectAsStateWithLifecycle()
+    val monthCost by maintenanceVm.monthCost.collectAsStateWithLifecycle()
+    var editingPart by remember { mutableStateOf<Part?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val comingSoon: (String) -> Unit = { what ->
@@ -93,6 +110,15 @@ fun HomeScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            if (tab == Tab.MAINTENANCE) {
+                ExtendedFloatingActionButton(
+                    onClick = onAddMaintenance,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Bakım ekle") },
+                )
+            }
+        },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (tab) {
@@ -102,11 +128,28 @@ fun HomeScreen(
                 onUpdateKm = onUpdateKm,
                 onComingSoon = comingSoon,
                 modifier = modifier,
+                upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(2),
+                monthCost = monthCost,
+                onOpenMaintenance = { tab = Tab.MAINTENANCE },
+                onAddMaintenance = onAddMaintenance,
             )
-            Tab.MAINTENANCE -> ComingSoon("Bakım kayıtları ve parça durumları burada olacak.", modifier)
+            Tab.MAINTENANCE -> MaintenanceScreen(
+                state = maintenance,
+                onEditPart = { editingPart = it },
+                onOpenRecord = onOpenMaintenanceRecord,
+                modifier = modifier,
+            )
             Tab.FUEL -> ComingSoon("Yakıt kayıtları ve aylık/yıllık gider burada olacak.", modifier)
             Tab.DATES -> ComingSoon("Muayene, sigorta, kasko, MTV ve lastik tarihleri burada olacak.", modifier)
         }
+    }
+
+    editingPart?.let { part ->
+        PartIntervalDialog(
+            part = part,
+            onDismiss = { editingPart = null },
+            onSave = { maintenanceVm.updatePart(it); editingPart = null },
+        )
     }
 }
 

@@ -12,6 +12,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormScreen
+import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormScreen
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
 
@@ -20,6 +22,13 @@ private object Routes {
     const val NEW_VEHICLE = "vehicle/new"
     const val EDIT_VEHICLE = "vehicle/edit/{${VehicleFormViewModel.ARG_VEHICLE_ID}}"
     fun editVehicle(id: Long) = "vehicle/edit/$id"
+
+    private const val V = MaintenanceFormViewModel.ARG_VEHICLE_ID
+    private const val R = MaintenanceFormViewModel.ARG_RECORD_ID
+    const val NEW_MAINTENANCE = "maintenance/new/{$V}"
+    const val EDIT_MAINTENANCE = "maintenance/edit/{$V}/{$R}"
+    fun newMaintenance(vehicleId: Long) = "maintenance/new/$vehicleId"
+    fun editMaintenance(vehicleId: Long, recordId: Long) = "maintenance/edit/$vehicleId/$recordId"
 }
 
 /**
@@ -48,6 +57,10 @@ fun AracBakimNavHost(
                         onAddVehicle = { navController.navigate(Routes.NEW_VEHICLE) },
                         onEditVehicle = { navController.navigate(Routes.editVehicle(s.selected.id)) },
                         onUpdateKm = { km -> mainViewModel.updateKm(s.selected, km) },
+                        onAddMaintenance = { navController.navigate(Routes.newMaintenance(s.selected.id)) },
+                        onOpenMaintenanceRecord = { recordId ->
+                            navController.navigate(Routes.editMaintenance(s.selected.id, recordId))
+                        },
                     )
                 }
                 composable(Routes.NEW_VEHICLE) {
@@ -58,6 +71,21 @@ fun AracBakimNavHost(
                     arguments = listOf(navArgument(VehicleFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
                 ) {
                     VehicleFormScreen(onDone = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.NEW_MAINTENANCE,
+                    arguments = listOf(navArgument(MaintenanceFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
+                ) {
+                    MaintenanceFormScreen(onDone = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.EDIT_MAINTENANCE,
+                    arguments = listOf(
+                        navArgument(MaintenanceFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType },
+                        navArgument(MaintenanceFormViewModel.ARG_RECORD_ID) { type = NavType.LongType },
+                    ),
+                ) {
+                    MaintenanceFormScreen(onDone = { navController.popBackStack() })
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.rdvnrslnn.aracbakim.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -9,9 +10,18 @@ import androidx.room.RoomDatabase
  * Uygulamanın telefondaki veritabanı.
  * Yeni tablo eklendiğinde (bakım, yakıt, tarihler) buraya eklenir ve version artırılır.
  */
-@Database(entities = [Vehicle::class], version = 1, exportSchema = false)
+@Database(
+    entities = [Vehicle::class, Part::class, MaintenanceRecord::class, RecordPart::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [
+        // 1 -> 2: parça ve bakım tabloları eklendi. Eski araç verileri korunur.
+        AutoMigration(from = 1, to = 2),
+    ],
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
+    abstract fun maintenanceDao(): MaintenanceDao
 
     companion object {
         fun create(context: Context): AppDatabase =

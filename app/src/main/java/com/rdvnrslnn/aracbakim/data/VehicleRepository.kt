@@ -28,6 +28,8 @@ class VehicleRepository(
 
     suspend fun get(id: Long): Vehicle? = dao.getById(id)
 
+    fun observe(id: Long): Flow<Vehicle?> = dao.observeById(id)
+
     suspend fun add(vehicle: Vehicle): Long {
         val id = dao.insert(vehicle)
         select(id)

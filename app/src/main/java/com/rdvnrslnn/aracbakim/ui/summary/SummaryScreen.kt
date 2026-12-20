@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.ui.summary
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,14 +44,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelType
+import com.rdvnrslnn.aracbakim.data.PartStatus
+import com.rdvnrslnn.aracbakim.ui.maintenance.StatusDot
+import com.rdvnrslnn.aracbakim.ui.maintenance.color
+import com.rdvnrslnn.aracbakim.ui.maintenance.remainingText
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import com.rdvnrslnn.aracbakim.ui.common.formatMoney
 import com.rdvnrslnn.aracbakim.ui.theme.AracBakimTheme
 
 /**
- * Özet (ana sayfa). Şimdilik araç kartı ve km güncelleme çalışıyor.
- * Bakım, yaklaşan tarihler ve gider kartları ilgili özellikler eklenince dolacak.
+ * Özet (ana sayfa): araç kartı, en yakın bakım, yaklaşan tarihler ve bu ayın gideri.
+ * Yaklaşan tarihler kartı ve yakıt gideri ilgili özellikler eklenince dolacak.
  */
 @Composable
 fun SummaryScreen(
@@ -59,6 +64,10 @@ fun SummaryScreen(
     onUpdateKm: (Int) -> Boolean,
     onComingSoon: (String) -> Unit,
     modifier: Modifier = Modifier,
+    upcomingParts: List<PartStatus> = emptyList(),
+    monthCost: Double = 0.0,
+    onOpenMaintenance: () -> Unit = {},
+    onAddMaintenance: () -> Unit = {},
 ) {
     var showKmDialog by remember { mutableStateOf(false) }
 
@@ -71,11 +80,7 @@ fun SummaryScreen(
     ) {
         VehicleCard(vehicle = vehicle, onEdit = onEditVehicle)
 
-        InfoCard(
-            icon = Icons.Filled.Build,
-            title = "En yakın bakım",
-            body = "İlk bakım kaydını eklediğinde her parça için kaç km kaldığı burada görünecek.",
-        )
+        NearestMaintenanceCard(upcomingParts, onClick = onOpenMaintenance)
         InfoCard(
             icon = Icons.Filled.CalendarMonth,
             title = "Yaklaşan tarihler",
@@ -84,7 +89,7 @@ fun SummaryScreen(
         InfoCard(
             icon = Icons.Filled.Payments,
             title = "Bu ayın gideri",
-            body = formatMoney(0.0),
+            body = formatMoney(monthCost),
             bodyIsValue = true,
         )
 
@@ -92,7 +97,7 @@ fun SummaryScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             QuickButton("Km", Icons.Filled.Speed, Modifier.weight(1f)) { showKmDialog = true }
             QuickButton("Yakıt", Icons.Filled.LocalGasStation, Modifier.weight(1f)) { onComingSoon("Yakıt kaydı") }
-            QuickButton("Bakım", Icons.Filled.Build, Modifier.weight(1f)) { onComingSoon("Bakım kaydı") }
+            QuickButton("Bakım", Icons.Filled.Build, Modifier.weight(1f)) { onAddMaintenance() }
         }
     }
 
@@ -134,6 +139,40 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit) {
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
+        }
+    }
+}
+
+/** En acil 2 parça: "Motor yağı · 2.350 km kaldı". Hiç bakım kaydı yoksa açıklama gösterir. */
+@Composable
+private fun NearestMaintenanceCard(upcoming: List<PartStatus>, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("En yakın bakım", style = MaterialTheme.typography.titleMedium)
+                if (upcoming.isEmpty()) {
+                    Text(
+                        "İlk bakım kaydını eklediğinde her parça için kaç km kaldığı burada görünecek.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                upcoming.forEach { status ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StatusDot(status.state)
+                        Spacer(Modifier.width(8.dp))
+                        Text(status.part.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            status.remainingText(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = status.state.color(),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
         }
     }
 }
