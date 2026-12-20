@@ -12,11 +12,13 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -28,26 +30,32 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rdvnrslnn.aracbakim.AracBakimApp
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
+import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
+import com.rdvnrslnn.aracbakim.ui.dates.DatesScreen
+import com.rdvnrslnn.aracbakim.ui.dates.DatesViewModel
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelScreen
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.PartIntervalDialog
 import com.rdvnrslnn.aracbakim.ui.summary.SummaryScreen
-import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     SUMMARY("Özet", Icons.Filled.Home),
@@ -67,6 +75,9 @@ fun HomeScreen(
     onUpdateKm: (Int) -> Boolean,
     onAddMaintenance: () -> Unit,
     onOpenMaintenanceRecord: (Long) -> Unit,
+    onAddFuel: () -> Unit,
+    onOpenFuelRecord: (Long) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.SUMMARY) }
     // Seçili araca ait bakım verisi. Araç değişince key değiştiği için yenisi oluşur.
@@ -75,13 +86,29 @@ fun HomeScreen(
         factory = AppViewModelProvider.maintenance(state.selected.id),
     )
     val maintenance by maintenanceVm.uiState.collectAsStateWithLifecycle()
-    val monthCost by maintenanceVm.monthCost.collectAsStateWithLifecycle()
+    val maintenanceMonthCost by maintenanceVm.monthCost.collectAsStateWithLifecycle()
+    val fuelVm: FuelViewModel = viewModel(
+        key = "fuel-${state.selected.id}",
+        factory = AppViewModelProvider.fuel(state.selected.id),
+    )
+    val fuel by fuelVm.uiState.collectAsStateWithLifecycle()
+    val datesVm: DatesViewModel = viewModel(
+        key = "dates-${state.selected.id}",
+        factory = AppViewModelProvider.dates(state.selected.id),
+    )
+    val reminders by datesVm.reminders.collectAsStateWithLifecycle()
+    val upcomingDates by datesVm.upcoming.collectAsStateWithLifecycle()
+    val permission = rememberNotificationPermission()
+    val app = LocalContext.current.applicationContext as AracBakimApp
+    // Tarihler sekmesi ilk kez açılınca bildirim izni bir kez sorulur.
+    LaunchedEffect(tab) {
+        if (tab == Tab.DATES && !permission.granted && !app.settingsRepository.notificationPermissionAsked) {
+            app.settingsRepository.notificationPermissionAsked = true
+            permission.request()
+        }
+    }
     var editingPart by remember { mutableStateOf<Part?>(null) }
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val comingSoon: (String) -> Unit = { what ->
-        scope.launch { snackbar.showSnackbar("$what bir sonraki adımda eklenecek.") }
-    }
 
     Scaffold(
         topBar = {
@@ -93,6 +120,11 @@ fun HomeScreen(
                         onSelect = onSelectVehicle,
                         onAdd = onAddVehicle,
                     )
+                },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Ayarlar")
+                    }
                 },
             )
         },
@@ -111,12 +143,10 @@ fun HomeScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (tab == Tab.MAINTENANCE) {
-                ExtendedFloatingActionButton(
-                    onClick = onAddMaintenance,
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Bakım ekle") },
-                )
+            when (tab) {
+                Tab.MAINTENANCE -> AddButton("Bakım ekle", onAddMaintenance)
+                Tab.FUEL -> AddButton("Yakıt ekle", onAddFuel)
+                else -> Unit
             }
         },
     ) { padding ->
@@ -126,12 +156,16 @@ fun HomeScreen(
                 vehicle = state.selected,
                 onEditVehicle = onEditVehicle,
                 onUpdateKm = onUpdateKm,
-                onComingSoon = comingSoon,
                 modifier = modifier,
                 upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(2),
-                monthCost = monthCost,
+                fuelMonthCost = fuel.monthTotal,
+                maintenanceMonthCost = maintenanceMonthCost,
                 onOpenMaintenance = { tab = Tab.MAINTENANCE },
                 onAddMaintenance = onAddMaintenance,
+                onOpenFuel = { tab = Tab.FUEL },
+                onAddFuel = onAddFuel,
+                upcomingDates = upcomingDates,
+                onOpenDates = { tab = Tab.DATES },
             )
             Tab.MAINTENANCE -> MaintenanceScreen(
                 state = maintenance,
@@ -139,8 +173,16 @@ fun HomeScreen(
                 onOpenRecord = onOpenMaintenanceRecord,
                 modifier = modifier,
             )
-            Tab.FUEL -> ComingSoon("Yakıt kayıtları ve aylık/yıllık gider burada olacak.", modifier)
-            Tab.DATES -> ComingSoon("Muayene, sigorta, kasko, MTV ve lastik tarihleri burada olacak.", modifier)
+            Tab.FUEL -> FuelScreen(state = fuel, onOpenRecord = onOpenFuelRecord, modifier = modifier)
+            Tab.DATES -> DatesScreen(
+                reminders = reminders,
+                notificationsAllowed = permission.granted,
+                onAllowNotifications = permission::request,
+                onSetDate = datesVm::setDate,
+                onSetEnabled = datesVm::setEnabled,
+                onRenew = datesVm::renew,
+                modifier = modifier,
+            )
         }
     }
 
@@ -184,13 +226,10 @@ private fun VehicleSwitcher(
 }
 
 @Composable
-private fun ComingSoon(text: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Yakında", style = MaterialTheme.typography.headlineSmall)
-        Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun AddButton(text: String, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+        text = { Text(text) },
+    )
 }

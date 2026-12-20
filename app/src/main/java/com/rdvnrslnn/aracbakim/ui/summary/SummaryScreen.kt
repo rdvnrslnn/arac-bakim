@@ -45,6 +45,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.PartStatus
+import com.rdvnrslnn.aracbakim.data.Reminder
+import com.rdvnrslnn.aracbakim.ui.dates.daysText
+import com.rdvnrslnn.aracbakim.ui.dates.reminderColor
+import com.rdvnrslnn.aracbakim.ui.maintenance.ColorDot
 import com.rdvnrslnn.aracbakim.ui.maintenance.StatusDot
 import com.rdvnrslnn.aracbakim.ui.maintenance.color
 import com.rdvnrslnn.aracbakim.ui.maintenance.remainingText
@@ -55,19 +59,22 @@ import com.rdvnrslnn.aracbakim.ui.theme.AracBakimTheme
 
 /**
  * Özet (ana sayfa): araç kartı, en yakın bakım, yaklaşan tarihler ve bu ayın gideri.
- * Yaklaşan tarihler kartı ve yakıt gideri ilgili özellikler eklenince dolacak.
  */
 @Composable
 fun SummaryScreen(
     vehicle: Vehicle,
     onEditVehicle: () -> Unit,
     onUpdateKm: (Int) -> Boolean,
-    onComingSoon: (String) -> Unit,
     modifier: Modifier = Modifier,
     upcomingParts: List<PartStatus> = emptyList(),
-    monthCost: Double = 0.0,
+    fuelMonthCost: Double = 0.0,
+    maintenanceMonthCost: Double = 0.0,
     onOpenMaintenance: () -> Unit = {},
     onAddMaintenance: () -> Unit = {},
+    onOpenFuel: () -> Unit = {},
+    onAddFuel: () -> Unit = {},
+    upcomingDates: List<Reminder> = emptyList(),
+    onOpenDates: () -> Unit = {},
 ) {
     var showKmDialog by remember { mutableStateOf(false) }
 
@@ -81,22 +88,13 @@ fun SummaryScreen(
         VehicleCard(vehicle = vehicle, onEdit = onEditVehicle)
 
         NearestMaintenanceCard(upcomingParts, onClick = onOpenMaintenance)
-        InfoCard(
-            icon = Icons.Filled.CalendarMonth,
-            title = "Yaklaşan tarihler",
-            body = "Muayene, sigorta, kasko ve MTV tarihlerini girdiğinde en yakın 3 tarih burada görünecek.",
-        )
-        InfoCard(
-            icon = Icons.Filled.Payments,
-            title = "Bu ayın gideri",
-            body = formatMoney(monthCost),
-            bodyIsValue = true,
-        )
+        UpcomingDatesCard(upcomingDates, onClick = onOpenDates)
+        MonthCostCard(fuel = fuelMonthCost, maintenance = maintenanceMonthCost, onClick = onOpenFuel)
 
         Text("Hızlı ekle", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             QuickButton("Km", Icons.Filled.Speed, Modifier.weight(1f)) { showKmDialog = true }
-            QuickButton("Yakıt", Icons.Filled.LocalGasStation, Modifier.weight(1f)) { onComingSoon("Yakıt kaydı") }
+            QuickButton("Yakıt", Icons.Filled.LocalGasStation, Modifier.weight(1f)) { onAddFuel() }
             QuickButton("Bakım", Icons.Filled.Build, Modifier.weight(1f)) { onAddMaintenance() }
         }
     }
@@ -177,19 +175,56 @@ private fun NearestMaintenanceCard(upcoming: List<PartStatus>, onClick: () -> Un
     }
 }
 
+/** Bu ayın toplam gideri ve altında yakıt / bakım dağılımı. */
 @Composable
-private fun InfoCard(icon: ImageVector, title: String, body: String, bodyIsValue: Boolean = false) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text("Bu ayın gideri", style = MaterialTheme.typography.titleMedium)
+                Text(formatMoney(fuel + maintenance), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    body,
-                    style = if (bodyIsValue) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium,
-                    color = if (bodyIsValue) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Yakıt ${formatMoney(fuel)} · Bakım ${formatMoney(maintenance)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/** En yakın 3 tarih: "Araç muayenesi · 7 gün kaldı". */
+@Composable
+private fun UpcomingDatesCard(upcoming: List<Reminder>, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Yaklaşan tarihler", style = MaterialTheme.typography.titleMedium)
+                if (upcoming.isEmpty()) {
+                    Text(
+                        "Muayene, sigorta ve kasko tarihlerini Tarihler sekmesinden girdiğinde en yakın 3 tarih burada görünür.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                upcoming.forEach { reminder ->
+                    val days = reminder.daysLeft()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ColorDot(reminderColor(days))
+                        Spacer(Modifier.width(8.dp))
+                        Text(reminder.type.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            days?.let(::daysText).orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = reminderColor(days),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
             }
         }
     }
@@ -245,7 +280,6 @@ private fun SummaryPreview() {
             vehicle = Vehicle(1, "Renault", "Clio", 2019, FuelType.BENZIN, 85_400, "34 ABC 123"),
             onEditVehicle = {},
             onUpdateKm = { true },
-            onComingSoon = {},
         )
     }
 }

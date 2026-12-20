@@ -21,8 +21,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,11 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,10 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
+import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** Bakım kaydı ekleme ve düzenleme ekranı. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -230,7 +225,7 @@ private fun MaintenanceFormContent(
     }
 
     if (showDatePicker) {
-        BakimDatePicker(
+        PastDatePickerDialog(
             initial = form.date,
             onDismiss = { showDatePicker = false },
             onPick = { onChange(form.copy(date = it)); showDatePicker = false },
@@ -241,28 +236,3 @@ private fun MaintenanceFormContent(
 /** Tutar alanına sadece rakam, nokta ve virgül yazılabilir. Yorumlama parseMoney'de yapılır. */
 private fun cleanMoneyInput(text: String): String =
     text.filter { it.isDigit() || it == ',' || it == '.' }.take(14)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BakimDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val todayMillis = LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let {
-                    onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
-                } ?: onDismiss()
-            }) { Text("Tamam") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
-    ) {
-        DatePicker(state = state)
-    }
-}

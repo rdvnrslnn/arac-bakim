@@ -2,6 +2,7 @@ package com.rdvnrslnn.aracbakim.ui.common
 
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -53,3 +54,9 @@ fun parseMoney(text: String): Double? {
 /** Tutarı forma geri yazmak için: 1250.5 -> "1250,5" */
 fun moneyToInput(amount: Double): String =
     if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString().replace('.', ',')
+
+private val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", turkish)
+
+/** 2026-12 -> "Aralık 2026" */
+fun formatMonth(month: YearMonth): String =
+    month.format(monthFormat).replaceFirstChar { it.titlecase(turkish) }
