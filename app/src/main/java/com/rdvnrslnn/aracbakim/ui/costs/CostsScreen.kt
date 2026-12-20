@@ -79,6 +79,13 @@ fun CostsScreen(state: CostsUiState, onSelectYear: (Int) -> Unit, onBack: () -> 
         ) {
             YearSelector(stats.year, state.years, onSelectYear)
             SummaryCard(stats)
+            KmCostCard(
+                listOf(
+                    "Son 3 ay" to state.lastThreeMonths,
+                    (if (state.isCurrentYear) "Bu yıl" else stats.year.toString()) to stats.kmCost,
+                    "Tüm zamanlar" to state.allTime,
+                ),
+            )
             ChartCard(stats)
             MonthList(stats)
         }
@@ -113,16 +120,54 @@ private fun SummaryCard(stats: YearStats) {
             )
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             StatRow("Aylık ortalama", formatMoney(stats.monthlyAverage))
-            StatRow("Yapılan yol", stats.kmDriven?.let { "yaklaşık ${formatKm(it)}" } ?: "—")
-            StatRow("Km başına maliyet", stats.costPerKm?.let { "yaklaşık ${formatMoney(it)}" } ?: "—")
-            if (stats.costPerKm == null) {
-                Text(
-                    "Km başına maliyeti görmek için güncel km'ni ara ara gir. Km her güncellendiğinde kaydedilir.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        }
+    }
+}
+
+/**
+ * Km başına maliyet ve 100 km'de yakıt parası; birkaç dönem yan yana.
+ * Kısa dönemde depo doluluğu sonucu oynattığı için az yol yapılan dönemde sayı yerine açıklama gösterilir.
+ */
+@Composable
+private fun KmCostCard(periods: List<Pair<String, KmCost?>>) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Km başına maliyet", style = MaterialTheme.typography.titleMedium)
+            periods.forEachIndexed { i, (label, cost) ->
+                if (i > 0) HorizontalDivider()
+                KmCostRow(label, cost)
+            }
+            Text(
+                "Yakıt ve bakım giderleri, o dönemde yapılan yola bölünür. Depo doluluğu kısa dönemde " +
+                    "sonucu oynattığı için en az ${formatKm(KmCost.MIN_KM)} yol gerekir. " +
+                    "Yakıt zamlanınca, araç daha fazla yakmasa da 100 km'lik yakıt parası artar.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KmCostRow(label: String, cost: KmCost?) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            val perKm = cost?.perKm
+            Text(
+                if (perKm != null) "${formatMoney(perKm)} / km" else "—",
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        val note = when {
+            cost == null -> "Km bilgisi yok. Güncel km'ni ara ara gir."
+            !cost.enoughKm -> "${formatKm(cost.km)} yol yapıldı. Hesap için en az ${formatKm(KmCost.MIN_KM)} gerekli."
+            else -> buildString {
+                append("${formatKm(cost.km)} yol")
+                cost.fuelPer100Km?.let { append(" · Yakıt: 100 km'de ${formatMoney(it)}") }
             }
         }
+        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

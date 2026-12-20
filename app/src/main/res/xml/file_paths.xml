@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kameranın fiş fotoğrafını yazdığı geçici klasör. -->
+<!-- Kameranın fiş fotoğrafını yazdığı ve paylaşılacak PDF raporun konduğu geçici klasörler. -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="raporlar" path="raporlar/" />
 </paths>

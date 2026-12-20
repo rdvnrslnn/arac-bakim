@@ -15,6 +15,9 @@ import java.time.LocalDate
 data class CostsUiState(
     val years: List<Int> = emptyList(),
     val stats: YearStats? = null,
+    val lastThreeMonths: KmCost? = null,
+    val allTime: KmCost? = null,
+    val isCurrentYear: Boolean = true,
 )
 
 class CostsViewModel(
@@ -35,6 +38,9 @@ class CostsViewModel(
         CostsUiState(
             years = CostStats.years(fuel, maintenance, today),
             stats = CostStats.compute(year, fuel, maintenance, logs, today),
+            lastThreeMonths = KmCostCalculator.lastThreeMonths(today, fuel, maintenance, logs),
+            allTime = KmCostCalculator.allTime(today, fuel, maintenance, logs),
+            isCurrentYear = year == today.year,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CostsUiState())
 

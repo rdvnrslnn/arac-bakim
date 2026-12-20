@@ -6,6 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import com.rdvnrslnn.aracbakim.ui.costs.KmCost
+import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +53,9 @@ fun FuelScreen(
                 TotalCard("${LocalDate.now().year} yılı", state.yearTotal, Modifier.weight(1f))
             }
         }
+        if (state.months.isNotEmpty()) {
+            item { Per100KmCard(state.lastThreeMonths) }
+        }
         if (state.months.isEmpty() && !state.loading) {
             item {
                 EmptyState(
@@ -82,6 +93,39 @@ private fun TotalCard(title: String, amount: Double, modifier: Modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
             Text(formatMoney(amount), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Son 3 ayda 100 km'de yakıta giden para; az yol yapıldıysa nasıl hesaplanacağını anlatır. */
+@Composable
+private fun Per100KmCard(cost: KmCost?) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Son 3 ay · 100 km'de yakıt", style = MaterialTheme.typography.labelLarge)
+                val value = cost?.fuelPer100Km
+                if (value != null) {
+                    Text(formatMoney(value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${formatKm(cost.km)} yol üzerinden hesaplandı.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        if (cost == null || cost.km == 0) {
+                            "Hesaplamak için güncel km'ni ara ara gir (ayda bir yeterli)."
+                        } else {
+                            "Şimdiye kadar ${formatKm(cost.km)} yol. ${formatKm(KmCost.MIN_KM)} olunca hesaplanır."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

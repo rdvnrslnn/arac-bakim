@@ -16,14 +16,13 @@ data class YearStats(
     val months: List<MonthCost>,
     /** Ortalama hesabında kullanılan ay sayısı (bu yıl için bugüne kadarki aylar). */
     val monthsCounted: Int,
-    /** Bu yıl yapılan yol; km bilgisi yetersizse null. */
-    val kmDriven: Int?,
+    /** Bu yılın km başı maliyeti; km bilgisi yoksa null. */
+    val kmCost: KmCost?,
 ) {
     val fuelTotal: Double get() = months.sumOf { it.fuel }
     val maintenanceTotal: Double get() = months.sumOf { it.maintenance }
     val total: Double get() = fuelTotal + maintenanceTotal
     val monthlyAverage: Double get() = if (monthsCounted > 0) total / monthsCounted else 0.0
-    val costPerKm: Double? get() = kmDriven?.takeIf { it > 0 && total > 0 }?.let { total / it }
 }
 
 object CostStats {
@@ -51,20 +50,7 @@ object CostStats {
             year == today.year -> today.monthValue
             else -> 0
         }
-        return YearStats(year, months, counted, kmDriven(year, logs))
-    }
-
-    /**
-     * Yıl içinde yapılan yol: yıl içindeki en yüksek km eksi yıl başındaki km.
-     * Yıl başındaki km, yıldan önceki en son kayıt; o yoksa yıl içindeki en düşük km.
-     */
-    fun kmDriven(year: Int, logs: List<KmLog>): Int? {
-        val inYear = logs.filter { year(it.dateEpochDay) == year }
-        if (inYear.isEmpty()) return null
-        val before = logs.filter { year(it.dateEpochDay) < year }.maxOfOrNull { it.km }
-        val start = before ?: inYear.minOf { it.km }
-        val end = inYear.maxOf { it.km }
-        return (end - start).takeIf { it > 0 }
+        return YearStats(year, months, counted, KmCostCalculator.year(year, today, fuel, maintenance, logs))
     }
 
     private fun year(epochDay: Long) = LocalDate.ofEpochDay(epochDay).year

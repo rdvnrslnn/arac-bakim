@@ -34,6 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +53,7 @@ import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
 import com.rdvnrslnn.aracbakim.ui.dates.DatesScreen
 import com.rdvnrslnn.aracbakim.ui.dates.DatesViewModel
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelScreen
+import com.rdvnrslnn.aracbakim.ui.maintenance.ReportDialog
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
@@ -116,7 +119,9 @@ fun HomeScreen(
         }
     }
     var editingPart by remember { mutableStateOf<Part?>(null) }
+    var showReport by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -181,6 +186,7 @@ fun HomeScreen(
                 onEditPart = { editingPart = it },
                 onOpenRecord = onOpenMaintenanceRecord,
                 modifier = modifier,
+                onExportReport = { showReport = true },
             )
             Tab.FUEL -> FuelScreen(state = fuel, onOpenRecord = onOpenFuelRecord, modifier = modifier)
             Tab.DATES -> DatesScreen(
@@ -205,6 +211,14 @@ fun HomeScreen(
             currentKm = state.selected.currentKm,
             onSave = { km, date -> maintenanceVm.setLastOilChange(km, date); close() },
             onSkip = close,
+        )
+    }
+
+    if (showReport) {
+        ReportDialog(
+            vehicle = state.selected,
+            onMessage = { message -> scope.launch { snackbar.showSnackbar(message) } },
+            onDismiss = { showReport = false },
         )
     }
 

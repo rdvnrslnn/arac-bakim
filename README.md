@@ -26,6 +26,10 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Yedekleme: Ayarlar'dan tüm veriler ve fotoğraflar tek .zip dosyasına alınır, aynı yerden geri yüklenir
 - Görünüm: renkli araç kartı ve TR plaka, dolan bakım halkaları ve parça simgeleri, gün rozetleri, sayarak gelen rakamlar, boş ekran çizimleri
 - Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve yeni uygulama simgesi
+- Km başına maliyet: son 3 ay, bu yıl ve tüm zamanlar için (yakıt + bakım ÷ yapılan yol); en az 1.500 km yol gerekir
+- Yakıt sekmesinde "Son 3 ay · 100 km'de yakıt" parası (litre ya da depo fullemek gerekmez)
+- Ana ekran widget'ı: seçili aracın en acil 2 bakımı ve en yakın tarihi; veri değişince ve her gün yenilenir
+- Bakım sekmesinde "PDF rapor": araç bilgileri, parça durumu ve tüm bakım kayıtları; paylaşılır ya da dosyaya kaydedilir
 
 ## Teknik bilgi
 
@@ -40,6 +44,8 @@ app/src/main/java/com/rdvnrslnn/aracbakim/
 ├── MainActivity.kt          Uygulamanın giriş noktası
 ├── AracBakimApp.kt          Veritabanını bir kez oluşturur, günlük hatırlatma görevini kurar
 ├── notify/                  Bildirimler ve her gün çalışan hatırlatma görevi (ReminderWorker)
+├── widget/                  Ana ekran widget'ı (BakimWidget) ve gösterdiği içerik
+├── report/                  PDF bakım raporu (içerik, çizim, paylaşma / kaydetme)
 ├── data/                    Veritabanı: araç, parça, bakım, yakıt ve tarih tabloları, kalan km hesabı, ayarlar
 └── ui/
     ├── AracBakimNavHost.kt  Ekranlar arası geçiş
@@ -51,6 +57,7 @@ app/src/main/java/com/rdvnrslnn/aracbakim/
     ├── dates/               Tarihler sekmesi
     ├── settings/            Ayarlar ekranı
     ├── vehicle/             Araç ekleme / düzenleme ekranı
+    ├── costs/               Giderler ekranı, yıllık özet ve km başına maliyet hesabı
     ├── common/              Km ve para biçimlendirme
     └── theme/               Renkler
 ```

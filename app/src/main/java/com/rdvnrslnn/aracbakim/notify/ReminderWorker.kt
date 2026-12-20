@@ -7,6 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rdvnrslnn.aracbakim.AracBakimApp
+import com.rdvnrslnn.aracbakim.widget.BakimWidget
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,6 +41,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             Notifications.showKmReminder(applicationContext)
             settings.lastKmReminderDate = today
         }
+        // Widget'taki "kaç gün kaldı" bilgileri her gün değişir.
+        runCatching { BakimWidget.refresh(applicationContext) }
         return Result.success()
     }
 
