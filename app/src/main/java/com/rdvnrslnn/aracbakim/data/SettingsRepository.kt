@@ -10,6 +10,15 @@ import java.time.LocalDate
 /** Km hatırlatmasının sıklığı. */
 enum class KmReminderFrequency(val label: String) { OFF("Kapalı"), WEEKLY("Haftalık"), MONTHLY("Aylık") }
 
+/** Görünüm: açık, koyu ya da telefonun ayarı. */
+enum class ThemeMode(val label: String) { LIGHT("Açık"), DARK("Koyu"), SYSTEM("Telefonun ayarına göre") }
+
+data class AppearanceSettings(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Android 12+ telefonlarda renkleri duvar kâğıdından al. */
+    val dynamicColor: Boolean = false,
+)
+
 data class KmReminderSettings(
     val frequency: KmReminderFrequency = KmReminderFrequency.MONTHLY,
     val dayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
@@ -23,6 +32,24 @@ class SettingsRepository(context: Context) {
 
     private val _kmReminder = MutableStateFlow(readKm())
     val kmReminder: StateFlow<KmReminderSettings> = _kmReminder.asStateFlow()
+
+    private val _appearance = MutableStateFlow(readAppearance())
+    val appearance: StateFlow<AppearanceSettings> = _appearance.asStateFlow()
+
+    private fun readAppearance() = AppearanceSettings(
+        themeMode = prefs.getString(KEY_THEME, null)
+            ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.SYSTEM,
+        dynamicColor = prefs.getBoolean(KEY_DYNAMIC, false),
+    )
+
+    fun setAppearance(settings: AppearanceSettings) {
+        prefs.edit()
+            .putString(KEY_THEME, settings.themeMode.name)
+            .putBoolean(KEY_DYNAMIC, settings.dynamicColor)
+            .apply()
+        _appearance.value = readAppearance()
+    }
 
     private fun readKm() = KmReminderSettings(
         frequency = prefs.getString(KEY_KM_FREQ, null)
@@ -72,6 +99,8 @@ class SettingsRepository(context: Context) {
     }
 
     private companion object {
+        const val KEY_THEME = "theme_mode"
+        const val KEY_DYNAMIC = "dynamic_color"
         const val KEY_KM_FREQ = "km_reminder_frequency"
         const val KEY_KM_DOW = "km_reminder_day_of_week"
         const val KEY_KM_DOM = "km_reminder_day_of_month"

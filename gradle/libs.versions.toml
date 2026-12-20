@@ -1,4 +1,5 @@
 [versions]
+coreSplashscreen = "1.2.0"
 agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.16"
@@ -12,6 +13,7 @@ junit = "4.13.2"
 work = "2.11.2"
 
 [libraries]
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

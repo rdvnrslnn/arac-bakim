@@ -165,7 +165,7 @@ fun HomeScreen(
                 onEditVehicle = onEditVehicle,
                 onUpdateKm = onUpdateKm,
                 modifier = modifier,
-                upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(2),
+                upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(3),
                 fuelMonthCost = fuel.monthTotal,
                 maintenanceMonthCost = maintenanceMonthCost,
                 onOpenMaintenance = { tab = Tab.MAINTENANCE },

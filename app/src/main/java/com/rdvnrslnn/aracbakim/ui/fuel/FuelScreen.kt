@@ -1,5 +1,7 @@
 package com.rdvnrslnn.aracbakim.ui.fuel
 
+import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
+import com.rdvnrslnn.aracbakim.ui.common.EmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,11 +47,10 @@ fun FuelScreen(
         }
         if (state.months.isEmpty() && !state.loading) {
             item {
-                Text(
-                    "Henüz yakıt kaydı yok. Aşağıdaki \"Yakıt ekle\" düğmesiyle her yakıt aldığında tutarı gir; " +
-                        "aylık ve yıllık giderin burada toplanır.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
+                EmptyState(
+                    EmptyKind.FUEL,
+                    "Henüz yakıt kaydı yok",
+                    "Aşağıdaki \"Yakıt ekle\" düğmesiyle her yakıt aldığında tutarı gir; aylık ve yıllık giderin burada toplanır.",
                 )
             }
         }

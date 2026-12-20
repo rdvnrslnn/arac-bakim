@@ -41,3 +41,15 @@ fun PartStatus.remainingText(): String = when {
         remainingDays?.let(::formatRemainingDays),
     ).joinToString(" · ")
 }
+
+/**
+ * Halkanın ne kadar dolu olacağı: aralığın ne kadarı kullanıldı (0..1).
+ * Km ve süreden hangisi daha çok dolmuşsa o. Kayıt ya da aralık yoksa null.
+ */
+fun PartStatus.usedFraction(): Float? {
+    val byKm = part.intervalKm?.takeIf { it > 0 }?.let { interval -> remainingKm?.let { 1f - it.toFloat() / interval } }
+    val byDays = part.intervalMonths?.takeIf { it > 0 }?.let { months ->
+        remainingDays?.let { 1f - it.toFloat() / (months * 30.44f) }
+    }
+    return listOfNotNull(byKm, byDays).maxOrNull()?.coerceIn(0f, 1f)
+}

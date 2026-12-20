@@ -1,6 +1,31 @@
 package com.rdvnrslnn.aracbakim.ui.summary
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.rdvnrslnn.aracbakim.ui.common.CountdownBadge
+import com.rdvnrslnn.aracbakim.ui.common.LinkText
+import com.rdvnrslnn.aracbakim.ui.common.PlateBadge
+import com.rdvnrslnn.aracbakim.ui.common.StatusRing
+import com.rdvnrslnn.aracbakim.ui.common.animatedNumber
+import com.rdvnrslnn.aracbakim.ui.common.formatRemainingDays
+import com.rdvnrslnn.aracbakim.ui.common.formatRemainingKm
+import com.rdvnrslnn.aracbakim.ui.common.partIcon
+import com.rdvnrslnn.aracbakim.ui.maintenance.usedFraction
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,7 +112,7 @@ fun SummaryScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        VehicleCard(vehicle = vehicle, onEdit = onEditVehicle)
+        VehicleCard(vehicle = vehicle, onEdit = onEditVehicle, onKm = { showKmDialog = true })
 
         NearestMaintenanceCard(
             upcomingParts,
@@ -114,40 +139,71 @@ fun SummaryScreen(
     }
 }
 
+/** Renkli araç kartı: ad, yıl, yakıt, TR plaka ve sayarak gelen güncel km. */
 @Composable
-private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        modifier = Modifier.fillMaxWidth(),
+private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit, onKm: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val base = if (dark) scheme.primaryContainer else scheme.primary
+    val brush = Brush.linearGradient(listOf(base, lerp(base, Color.Black, 0.45f)))
+    val km = animatedNumber(vehicle.currentKm.toDouble())
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(brush),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.DirectionsCar, contentDescription = null, modifier = Modifier.size(32.dp))
-                Spacer(Modifier.width(12.dp))
+        Icon(
+            Icons.Filled.DirectionsCar,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.14f),
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = 22.dp).size(160.dp),
+        )
+        Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge)
+                    Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        listOfNotNull(vehicle.year.toString(), vehicle.fuelType.label, vehicle.plate)
-                            .joinToString(" · "),
+                        "${vehicle.year} · ${vehicle.fuelType.label}",
                         style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
                     )
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Aracı düzenle")
+                    Icon(Icons.Filled.Edit, contentDescription = "Aracı düzenle", tint = Color.White)
                 }
             }
-            Spacer(Modifier.size(12.dp))
-            Text("Güncel km", style = MaterialTheme.typography.labelLarge)
+            vehicle.plate?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(10.dp))
+                PlateBadge(it)
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
-                formatKm(vehicle.currentKm),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                formatKm(km.roundToInt()),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                modifier = Modifier.semantics { contentDescription = "Güncel km ${formatKm(vehicle.currentKm)}" },
+            )
+            Text(
+                "Güncel km · güncelle ›",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.clickable(onClick = onKm).padding(vertical = 4.dp),
             )
         }
     }
 }
 
-/** En acil 2 parça: "Motor yağı · 2.350 km kaldı". Hiç bakım kaydı yoksa açıklama gösterir. */
+@Composable
+private fun CardHeader(title: String, link: String?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        link?.let { LinkText(it) }
+    }
+}
+
+/** En acil 3 parça halka olarak. Hiç bilgi yoksa açıklama ve düğmeler. */
 @Composable
 private fun NearestMaintenanceCard(
     upcoming: List<PartStatus>,
@@ -155,96 +211,132 @@ private fun NearestMaintenanceCard(
     onAddMaintenance: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("En yakın bakım", style = MaterialTheme.typography.titleMedium)
-                if (upcoming.isEmpty()) {
-                    Text(
-                        "Parçaların son değiştiği km'yi girersen her biri için kaç km kaldığı burada görünür.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onClick, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
-                            Text("Son değişimleri gir")
-                        }
-                        TextButton(onClick = onAddMaintenance) { Text("Bakım ekle") }
-                    }
-                }
-                upcoming.forEach { status ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(status.state)
-                        Spacer(Modifier.width(8.dp))
-                        Text(status.part.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Text(
-                            status.remainingText(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = status.state.color(),
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Bu ayın toplam gideri ve altında yakıt / bakım dağılımı. */
-@Composable
-private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("Bu ayın gideri", style = MaterialTheme.typography.titleMedium)
-                Text(formatMoney(fuel + maintenance), style = MaterialTheme.typography.headlineSmall)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CardHeader("En yakın bakım", if (upcoming.isEmpty()) null else "Tümü")
+            if (upcoming.isEmpty()) {
                 Text(
-                    "Yakıt ${formatMoney(fuel)} · Bakım ${formatMoney(maintenance)}",
+                    "Parçaların son değiştiği km'yi girersen her biri için kaç km kaldığı burada görünür.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    "Grafik ve yıllık özet",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = onClick) { Text("Son değişimleri gir") }
+                    TextButton(onClick = onAddMaintenance) { Text("Bakım ekle") }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    upcoming.forEach { status ->
+                        Column(
+                            Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            StatusRing(status.usedFraction(), status.state.color(), partIcon(status.part.name), size = 64.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                status.part.name,
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                status.shortRemainingText(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = status.state.color(),
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-/** Önümüzdeki 60 gündeki tarihler ve girilmemiş önemli tarihler. */
+/** Halkanın altına sığacak kısa metin: önce km, yoksa süre. */
+private fun PartStatus.shortRemainingText(): String = when {
+    remainingKm != null -> formatRemainingKm(remainingKm)
+    remainingDays != null -> formatRemainingDays(remainingDays)
+    else -> remainingText()
+}
+
+/** Bu ayın toplam gideri, yakıt/bakım oran çubuğu. */
+@Composable
+private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit) {
+    val total = animatedNumber(fuel + maintenance)
+    val fuelColor = MaterialTheme.colorScheme.primary
+    val maintColor = MaterialTheme.colorScheme.tertiary
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CardHeader("Bu ayın gideri", null)
+            Text(formatMoney(total), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            val sum = fuel + maintenance
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                if (sum > 0) {
+                    if (fuel > 0) Box(Modifier.weight(fuel.toFloat()).fillMaxHeight().background(fuelColor))
+                    if (maintenance > 0) Box(Modifier.weight(maintenance.toFloat()).fillMaxHeight().background(maintColor))
+                }
+            }
+            Text(
+                "Yakıt ${formatMoney(fuel)} · Bakım ${formatMoney(maintenance)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LinkText("Grafik ve yıllık özet", Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+/** Önümüzdeki 60 gündeki tarihler ve girilmemiş önemli tarihler, gün rozetleriyle. */
 @Composable
 private fun UpcomingDatesCard(upcoming: List<SummaryDate>, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Yaklaşan tarihler", style = MaterialTheme.typography.titleMedium)
-                if (upcoming.isEmpty()) {
-                    Text(
-                        "Önümüzdeki 60 gün içinde muayene, sigorta, kasko, MTV ya da lastik tarihi yok.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                upcoming.forEach { item ->
-                    val color = reminderColor(item.daysLeft)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ColorDot(color)
-                        Spacer(Modifier.width(8.dp))
-                        Text(item.type.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Text(
-                            item.daysLeft?.let(::daysText) ?: "Tarihi gir",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (item.daysLeft == null) MaterialTheme.colorScheme.primary else color,
-                            fontWeight = FontWeight.Medium,
-                        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CardHeader("Yaklaşan tarihler", "Tümü")
+            if (upcoming.isEmpty()) {
+                Text(
+                    "Önümüzdeki 60 gün içinde muayene, sigorta, kasko, MTV ya da lastik tarihi yok.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    upcoming.forEach { item ->
+                        val color = reminderColor(item.daysLeft)
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = item.type.label + ", " +
+                                        (item.daysLeft?.let(::daysText) ?: "tarih girilmedi")
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            CountdownBadge(item.daysLeft, color, size = 64.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                item.type.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (item.daysLeft == null) {
+                                Text(
+                                    "Tarihi gir",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
                     }
                 }
             }

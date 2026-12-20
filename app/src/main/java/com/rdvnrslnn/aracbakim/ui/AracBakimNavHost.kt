@@ -95,6 +95,7 @@ fun AracBakimNavHost(
                     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
                     val km by settingsVm.kmReminder.collectAsStateWithLifecycle()
                     val backupState by settingsVm.backupState.collectAsStateWithLifecycle()
+                    val appearance by settingsVm.appearance.collectAsStateWithLifecycle()
                     val permission = rememberNotificationPermission()
                     SettingsScreen(
                         kmSettings = km,
@@ -102,6 +103,8 @@ fun AracBakimNavHost(
                         onKmSettingsChange = settingsVm::setKmReminder,
                         onAllowNotifications = permission::request,
                         backupState = backupState,
+                        appearance = appearance,
+                        onAppearanceChange = settingsVm::setAppearance,
                         onExport = settingsVm::export,
                         onPickRestore = settingsVm::prepareRestore,
                         onConfirmRestore = settingsVm::confirmRestore,

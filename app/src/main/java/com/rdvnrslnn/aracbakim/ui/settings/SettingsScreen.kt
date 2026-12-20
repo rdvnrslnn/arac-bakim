@@ -1,5 +1,10 @@
 package com.rdvnrslnn.aracbakim.ui.settings
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import com.rdvnrslnn.aracbakim.data.AppearanceSettings
+import com.rdvnrslnn.aracbakim.data.ThemeMode
+import com.rdvnrslnn.aracbakim.ui.theme.dynamicColorSupported
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -69,6 +74,8 @@ fun SettingsScreen(
     onAllowNotifications: () -> Unit,
     onBack: () -> Unit,
     backupState: BackupUiState = BackupUiState.Idle,
+    appearance: AppearanceSettings = AppearanceSettings(),
+    onAppearanceChange: (AppearanceSettings) -> Unit = {},
     onExport: (Uri) -> Unit = {},
     onPickRestore: (Uri) -> Unit = {},
     onConfirmRestore: () -> Unit = {},
@@ -95,6 +102,10 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            AppearanceSection(appearance, onAppearanceChange)
+
+            HorizontalDivider()
+
             Text("Bildirimler", style = MaterialTheme.typography.titleMedium)
             if (notificationsAllowed) {
                 Text("Bildirimlere izin verildi.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -158,6 +169,51 @@ fun SettingsScreen(
         is BackupUiState.ConfirmRestore -> RestoreConfirmDialog(backupState.info, onConfirmRestore, onCancelRestore)
         BackupUiState.Restored -> RestartDialog()
         else -> Unit
+    }
+}
+
+/** Açık/koyu tema ve (Android 12+) duvar kâğıdı renkleri. */
+@Composable
+private fun AppearanceSection(appearance: AppearanceSettings, onChange: (AppearanceSettings) -> Unit) {
+    Text("Görünüm", style = MaterialTheme.typography.titleMedium)
+    ThemeMode.entries.forEach { mode ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .selectable(
+                    selected = appearance.themeMode == mode,
+                    onClick = { onChange(appearance.copy(themeMode = mode)) },
+                    role = Role.RadioButton,
+                )
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = appearance.themeMode == mode, onClick = null)
+            Text(mode.label, modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+    if (dynamicColorSupported) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = appearance.dynamicColor,
+                    onValueChange = { onChange(appearance.copy(dynamicColor = it)) },
+                    role = Role.Switch,
+                )
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Renkleri duvar kâğıdımdan al")
+                Text(
+                    "Kapalıyken uygulamanın kendi mavisi kullanılır.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = appearance.dynamicColor, onCheckedChange = null)
+        }
     }
 }
 
