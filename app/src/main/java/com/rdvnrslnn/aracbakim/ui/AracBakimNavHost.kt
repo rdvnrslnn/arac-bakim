@@ -12,6 +12,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormScreen
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormScreen
@@ -29,6 +31,11 @@ private object Routes {
     const val EDIT_MAINTENANCE = "maintenance/edit/{$V}/{$R}"
     fun newMaintenance(vehicleId: Long) = "maintenance/new/$vehicleId"
     fun editMaintenance(vehicleId: Long, recordId: Long) = "maintenance/edit/$vehicleId/$recordId"
+
+    const val NEW_FUEL = "fuel/new/{$V}"
+    const val EDIT_FUEL = "fuel/edit/{$V}/{$R}"
+    fun newFuel(vehicleId: Long) = "fuel/new/$vehicleId"
+    fun editFuel(vehicleId: Long, recordId: Long) = "fuel/edit/$vehicleId/$recordId"
 }
 
 /**
@@ -61,6 +68,8 @@ fun AracBakimNavHost(
                         onOpenMaintenanceRecord = { recordId ->
                             navController.navigate(Routes.editMaintenance(s.selected.id, recordId))
                         },
+                        onAddFuel = { navController.navigate(Routes.newFuel(s.selected.id)) },
+                        onOpenFuelRecord = { recordId -> navController.navigate(Routes.editFuel(s.selected.id, recordId)) },
                     )
                 }
                 composable(Routes.NEW_VEHICLE) {
@@ -86,6 +95,21 @@ fun AracBakimNavHost(
                     ),
                 ) {
                     MaintenanceFormScreen(onDone = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.NEW_FUEL,
+                    arguments = listOf(navArgument(FuelFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
+                ) {
+                    FuelFormScreen(onDone = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.EDIT_FUEL,
+                    arguments = listOf(
+                        navArgument(FuelFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType },
+                        navArgument(FuelFormViewModel.ARG_RECORD_ID) { type = NavType.LongType },
+                    ),
+                ) {
+                    FuelFormScreen(onDone = { navController.popBackStack() })
                 }
             }
         }

@@ -55,19 +55,21 @@ import com.rdvnrslnn.aracbakim.ui.theme.AracBakimTheme
 
 /**
  * Özet (ana sayfa): araç kartı, en yakın bakım, yaklaşan tarihler ve bu ayın gideri.
- * Yaklaşan tarihler kartı ve yakıt gideri ilgili özellikler eklenince dolacak.
+ * Yaklaşan tarihler kartı, tarih hatırlatmaları eklenince dolacak.
  */
 @Composable
 fun SummaryScreen(
     vehicle: Vehicle,
     onEditVehicle: () -> Unit,
     onUpdateKm: (Int) -> Boolean,
-    onComingSoon: (String) -> Unit,
     modifier: Modifier = Modifier,
     upcomingParts: List<PartStatus> = emptyList(),
-    monthCost: Double = 0.0,
+    fuelMonthCost: Double = 0.0,
+    maintenanceMonthCost: Double = 0.0,
     onOpenMaintenance: () -> Unit = {},
     onAddMaintenance: () -> Unit = {},
+    onOpenFuel: () -> Unit = {},
+    onAddFuel: () -> Unit = {},
 ) {
     var showKmDialog by remember { mutableStateOf(false) }
 
@@ -86,17 +88,12 @@ fun SummaryScreen(
             title = "Yaklaşan tarihler",
             body = "Muayene, sigorta, kasko ve MTV tarihlerini girdiğinde en yakın 3 tarih burada görünecek.",
         )
-        InfoCard(
-            icon = Icons.Filled.Payments,
-            title = "Bu ayın gideri",
-            body = formatMoney(monthCost),
-            bodyIsValue = true,
-        )
+        MonthCostCard(fuel = fuelMonthCost, maintenance = maintenanceMonthCost, onClick = onOpenFuel)
 
         Text("Hızlı ekle", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             QuickButton("Km", Icons.Filled.Speed, Modifier.weight(1f)) { showKmDialog = true }
-            QuickButton("Yakıt", Icons.Filled.LocalGasStation, Modifier.weight(1f)) { onComingSoon("Yakıt kaydı") }
+            QuickButton("Yakıt", Icons.Filled.LocalGasStation, Modifier.weight(1f)) { onAddFuel() }
             QuickButton("Bakım", Icons.Filled.Build, Modifier.weight(1f)) { onAddMaintenance() }
         }
     }
@@ -177,6 +174,26 @@ private fun NearestMaintenanceCard(upcoming: List<PartStatus>, onClick: () -> Un
     }
 }
 
+/** Bu ayın toplam gideri ve altında yakıt / bakım dağılımı. */
+@Composable
+private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("Bu ayın gideri", style = MaterialTheme.typography.titleMedium)
+                Text(formatMoney(fuel + maintenance), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Yakıt ${formatMoney(fuel)} · Bakım ${formatMoney(maintenance)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun InfoCard(icon: ImageVector, title: String, body: String, bodyIsValue: Boolean = false) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -245,7 +262,6 @@ private fun SummaryPreview() {
             vehicle = Vehicle(1, "Renault", "Clio", 2019, FuelType.BENZIN, 85_400, "34 ABC 123"),
             onEditVehicle = {},
             onUpdateKm = { true },
-            onComingSoon = {},
         )
     }
 }

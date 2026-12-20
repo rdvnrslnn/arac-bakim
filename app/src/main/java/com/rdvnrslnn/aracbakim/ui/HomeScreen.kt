@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,11 +42,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelScreen
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.PartIntervalDialog
 import com.rdvnrslnn.aracbakim.ui.summary.SummaryScreen
-import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     SUMMARY("Özet", Icons.Filled.Home),
@@ -67,6 +67,8 @@ fun HomeScreen(
     onUpdateKm: (Int) -> Boolean,
     onAddMaintenance: () -> Unit,
     onOpenMaintenanceRecord: (Long) -> Unit,
+    onAddFuel: () -> Unit,
+    onOpenFuelRecord: (Long) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.SUMMARY) }
     // Seçili araca ait bakım verisi. Araç değişince key değiştiği için yenisi oluşur.
@@ -75,13 +77,14 @@ fun HomeScreen(
         factory = AppViewModelProvider.maintenance(state.selected.id),
     )
     val maintenance by maintenanceVm.uiState.collectAsStateWithLifecycle()
-    val monthCost by maintenanceVm.monthCost.collectAsStateWithLifecycle()
+    val maintenanceMonthCost by maintenanceVm.monthCost.collectAsStateWithLifecycle()
+    val fuelVm: FuelViewModel = viewModel(
+        key = "fuel-${state.selected.id}",
+        factory = AppViewModelProvider.fuel(state.selected.id),
+    )
+    val fuel by fuelVm.uiState.collectAsStateWithLifecycle()
     var editingPart by remember { mutableStateOf<Part?>(null) }
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val comingSoon: (String) -> Unit = { what ->
-        scope.launch { snackbar.showSnackbar("$what bir sonraki adımda eklenecek.") }
-    }
 
     Scaffold(
         topBar = {
@@ -111,12 +114,10 @@ fun HomeScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (tab == Tab.MAINTENANCE) {
-                ExtendedFloatingActionButton(
-                    onClick = onAddMaintenance,
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Bakım ekle") },
-                )
+            when (tab) {
+                Tab.MAINTENANCE -> AddButton("Bakım ekle", onAddMaintenance)
+                Tab.FUEL -> AddButton("Yakıt ekle", onAddFuel)
+                else -> Unit
             }
         },
     ) { padding ->
@@ -126,12 +127,14 @@ fun HomeScreen(
                 vehicle = state.selected,
                 onEditVehicle = onEditVehicle,
                 onUpdateKm = onUpdateKm,
-                onComingSoon = comingSoon,
                 modifier = modifier,
                 upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(2),
-                monthCost = monthCost,
+                fuelMonthCost = fuel.monthTotal,
+                maintenanceMonthCost = maintenanceMonthCost,
                 onOpenMaintenance = { tab = Tab.MAINTENANCE },
                 onAddMaintenance = onAddMaintenance,
+                onOpenFuel = { tab = Tab.FUEL },
+                onAddFuel = onAddFuel,
             )
             Tab.MAINTENANCE -> MaintenanceScreen(
                 state = maintenance,
@@ -139,7 +142,7 @@ fun HomeScreen(
                 onOpenRecord = onOpenMaintenanceRecord,
                 modifier = modifier,
             )
-            Tab.FUEL -> ComingSoon("Yakıt kayıtları ve aylık/yıllık gider burada olacak.", modifier)
+            Tab.FUEL -> FuelScreen(state = fuel, onOpenRecord = onOpenFuelRecord, modifier = modifier)
             Tab.DATES -> ComingSoon("Muayene, sigorta, kasko, MTV ve lastik tarihleri burada olacak.", modifier)
         }
     }
@@ -181,6 +184,15 @@ private fun VehicleSwitcher(
             onClick = { open = false; onAdd() },
         )
     }
+}
+
+@Composable
+private fun AddButton(text: String, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+        text = { Text(text) },
+    )
 }
 
 @Composable

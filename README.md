@@ -12,8 +12,9 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Bakım kaydı: tarih, km, tutar, servis adı, not ve değişen parçalar (hazır liste + listede olmayan parça)
 - Bakım sekmesi: her parça için "kaç km / kaç ay kaldı", renkli durum (yeşil, sarı, kırmızı) ve bakım geçmişi
 - Parça değişim aralıklarını (km ve ay) düzenleme, parçayı takip dışı bırakma
-- Özet'te en yakın 2 bakım ve bu ayın bakım gideri
-- Yakıt ve Tarihler sekmeleri şimdilik "Yakında" yazıyor
+- Yakıt kaydı (tarih ve tutar), Yakıt sekmesinde bu ay / bu yıl toplamı ve aylara göre kayıtlar
+- Özet'te en yakın 2 bakım ve bu ayın gideri (yakıt + bakım)
+- Tarihler sekmesi şimdilik "Yakında" yazıyor
 
 ## Teknik bilgi
 
@@ -27,13 +28,14 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 app/src/main/java/com/rdvnrslnn/aracbakim/
 ├── MainActivity.kt          Uygulamanın giriş noktası
 ├── AracBakimApp.kt          Veritabanını bir kez oluşturur
-├── data/                    Veritabanı: araç, parça, bakım kaydı tabloları ve kalan km hesabı (PartStatus)
+├── data/                    Veritabanı: araç, parça, bakım ve yakıt tabloları, kalan km hesabı (PartStatus)
 └── ui/
     ├── AracBakimNavHost.kt  Ekranlar arası geçiş
     ├── HomeScreen.kt        Alt menülü ana ekran (Özet, Bakım, Yakıt, Tarihler)
     ├── MainViewModel.kt     Seçili araç ve km güncelleme
     ├── summary/             Özet ekranı
     ├── maintenance/         Bakım sekmesi, bakım formu, parça aralığı penceresi
+    ├── fuel/                Yakıt sekmesi ve yakıt formu
     ├── vehicle/             Araç ekleme / düzenleme ekranı
     ├── common/              Km ve para biçimlendirme
     └── theme/               Renkler

@@ -6,6 +6,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.rdvnrslnn.aracbakim.AracBakimApp
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormViewModel
+import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
@@ -18,11 +20,16 @@ object AppViewModelProvider {
         initializer {
             MaintenanceFormViewModel(createSavedStateHandle(), app().maintenanceRepository, app().vehicleRepository)
         }
+        initializer { FuelFormViewModel(createSavedStateHandle(), app().fuelRepository) }
     }
 
     /** Seçili araca bağlı ViewModel'ler için: araç değişince yenisi oluşur. */
     fun maintenance(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {
         initializer { MaintenanceViewModel(vehicleId, app().vehicleRepository, app().maintenanceRepository) }
+    }
+
+    fun fuel(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {
+        initializer { FuelViewModel(vehicleId, app().fuelRepository) }
     }
 }
 
