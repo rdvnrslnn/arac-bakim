@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.ui.settings
 
+import com.rdvnrslnn.aracbakim.data.AppearanceSettings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +30,9 @@ class SettingsViewModel(
     private val backup: BackupManager,
 ) : ViewModel() {
     val kmReminder: StateFlow<KmReminderSettings> = repository.kmReminder
+    val appearance: StateFlow<AppearanceSettings> = repository.appearance
+
+    fun setAppearance(settings: AppearanceSettings) = repository.setAppearance(settings)
 
     private val _backupState = MutableStateFlow<BackupUiState>(BackupUiState.Idle)
     val backupState: StateFlow<BackupUiState> = _backupState.asStateFlow()

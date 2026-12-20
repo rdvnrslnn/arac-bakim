@@ -1,5 +1,9 @@
 package com.rdvnrslnn.aracbakim.ui.maintenance
 
+import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
+import com.rdvnrslnn.aracbakim.ui.common.EmptyState
+import com.rdvnrslnn.aracbakim.ui.common.StatusRing
+import com.rdvnrslnn.aracbakim.ui.common.partIcon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Icon
@@ -79,10 +83,10 @@ fun MaintenanceScreen(
         item { Column(Modifier.padding(top = 8.dp)) { SectionTitle("Bakım geçmişi", null) } }
         if (state.records.isEmpty() && !state.loading) {
             item {
-                Text(
-                    "Henüz bakım kaydı yok. Aşağıdaki \"Bakım ekle\" düğmesiyle ilk kaydını gir; " +
-                        "parçaların kaç km kaldığı buna göre hesaplanır.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                EmptyState(
+                    EmptyKind.MAINTENANCE,
+                    "Henüz bakım kaydı yok",
+                    "Aşağıdaki \"Bakım ekle\" düğmesiyle ilk kaydını gir; parçaların kaç km kaldığı buna göre hesaplanır.",
                 )
             }
         }
@@ -124,8 +128,8 @@ private fun SectionTitle(title: String, subtitle: String?) {
 private fun PartStatusRow(status: PartStatus, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(status.state)
-            Spacer(Modifier.width(12.dp))
+            StatusRing(status.usedFraction(), status.state.color(), partIcon(status.part.name), size = 48.dp, strokeWidth = 5.dp)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(status.part.name, style = MaterialTheme.typography.titleSmall)
                 Text(

@@ -1,5 +1,9 @@
 package com.rdvnrslnn.aracbakim.ui.dates
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.rdvnrslnn.aracbakim.ui.common.CountdownBadge
+import com.rdvnrslnn.aracbakim.ui.common.reminderIcon
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -115,12 +119,16 @@ private fun ReminderCard(
     val color = if (reminder.enabled) reminderColor(daysLeft) else MaterialTheme.colorScheme.outline
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ColorDot(color)
+                CountdownBadge(if (reminder.dueDateEpochDay == null && reminder.type != ReminderType.MTV) null else daysLeft, color)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(reminder.type.label, style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(reminderIcon(reminder.type), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(reminder.type.label, style = MaterialTheme.typography.titleSmall)
+                    }
                     Text(
                         reminder.dateLine(),
                         style = MaterialTheme.typography.bodyMedium,

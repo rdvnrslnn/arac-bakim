@@ -24,6 +24,8 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Giderler ekranı: aylara göre yakıt + bakım grafiği, yıllık toplam, aylık ortalama, yapılan yol ve km başına maliyet
 - Bakım kaydına fiş/fatura fotoğrafı (kamera ya da galeri)
 - Yedekleme: Ayarlar'dan tüm veriler ve fotoğraflar tek .zip dosyasına alınır, aynı yerden geri yüklenir
+- Görünüm: renkli araç kartı ve TR plaka, dolan bakım halkaları ve parça simgeleri, gün rozetleri, sayarak gelen rakamlar, boş ekran çizimleri
+- Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve yeni uygulama simgesi
 
 ## Teknik bilgi
 
