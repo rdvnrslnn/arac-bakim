@@ -2,11 +2,13 @@ package com.rdvnrslnn.aracbakim.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -17,7 +19,10 @@ sealed interface MainUiState {
     data class Ready(val vehicles: List<Vehicle>, val selected: Vehicle) : MainUiState
 }
 
-class MainViewModel(private val repository: VehicleRepository) : ViewModel() {
+class MainViewModel(
+    private val repository: VehicleRepository,
+    private val maintenanceRepository: MaintenanceRepository,
+) : ViewModel() {
 
     val uiState: StateFlow<MainUiState> =
         combine(repository.vehicles, repository.selectedId) { vehicles, selectedId ->
@@ -28,6 +33,9 @@ class MainViewModel(private val repository: VehicleRepository) : ViewModel() {
                 val selected = vehicles.firstOrNull { it.id == selectedId } ?: vehicles.first()
                 MainUiState.Ready(vehicles, selected)
             }
+        }.onEach { state ->
+            // Seçili aracın hazır parça listesi yoksa ekle (yeni araç ya da eski sürümden gelen araç).
+            if (state is MainUiState.Ready) maintenanceRepository.ensureDefaultParts(state.selected)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 
     fun selectVehicle(id: Long) = repository.select(id)
