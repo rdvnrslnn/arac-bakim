@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class VehicleRepository(
     private val dao: VehicleDao,
+    private val kmLogDao: KmLogDao,
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -32,13 +33,28 @@ class VehicleRepository(
 
     suspend fun add(vehicle: Vehicle): Long {
         val id = dao.insert(vehicle)
+        kmLogDao.log(id, vehicle.currentKm)
         select(id)
         return id
     }
 
-    suspend fun update(vehicle: Vehicle) = dao.update(vehicle)
+    suspend fun update(vehicle: Vehicle) {
+        val old = dao.getById(vehicle.id)
+        dao.update(vehicle)
+        if (old != null && old.currentKm != vehicle.currentKm) kmLogDao.log(vehicle.id, vehicle.currentKm)
+    }
 
-    suspend fun updateKm(id: Long, km: Int) = dao.updateKm(id, km)
+    suspend fun updateKm(id: Long, km: Int) {
+        dao.updateKm(id, km)
+        kmLogDao.log(id, km)
+    }
+
+    fun observeKmLogs(vehicleId: Long): Flow<List<KmLog>> = kmLogDao.observeAll(vehicleId)
+
+    /** Eski sürümden gelen araçlarda km geçmişi boşsa bugünkü km ile başlatır. */
+    suspend fun ensureKmLog(vehicle: Vehicle) {
+        if (kmLogDao.count(vehicle.id) == 0) kmLogDao.log(vehicle.id, vehicle.currentKm)
+    }
 
     suspend fun delete(vehicle: Vehicle) {
         dao.delete(vehicle)

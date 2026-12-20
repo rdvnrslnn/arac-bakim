@@ -73,6 +73,7 @@ fun SummaryScreen(
     onOpenMaintenance: () -> Unit = {},
     onAddMaintenance: () -> Unit = {},
     onOpenFuel: () -> Unit = {},
+    onOpenCosts: () -> Unit = {},
     onAddFuel: () -> Unit = {},
     upcomingDates: List<SummaryDate> = emptyList(),
     onOpenDates: () -> Unit = {},
@@ -94,7 +95,7 @@ fun SummaryScreen(
             onAddMaintenance = onAddMaintenance,
         )
         UpcomingDatesCard(upcomingDates, onClick = onOpenDates)
-        MonthCostCard(fuel = fuelMonthCost, maintenance = maintenanceMonthCost, onClick = onOpenFuel)
+        MonthCostCard(fuel = fuelMonthCost, maintenance = maintenanceMonthCost, onClick = onOpenCosts)
 
         Text("Hızlı ekle", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -204,6 +205,12 @@ private fun MonthCostCard(fuel: Double, maintenance: Double, onClick: () -> Unit
                     "Yakıt ${formatMoney(fuel)} · Bakım ${formatMoney(maintenance)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Grafik ve yıllık özet",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

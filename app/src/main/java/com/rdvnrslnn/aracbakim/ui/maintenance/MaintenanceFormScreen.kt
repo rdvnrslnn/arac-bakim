@@ -90,6 +90,18 @@ fun MaintenanceFormScreen(
             onAddCustomPart = viewModel::addCustomPart,
             onSave = viewModel::save,
             modifier = Modifier.padding(padding),
+            photoSection = {
+                ReceiptPhotoSection(
+                    photoFile = viewModel.form.photoFile,
+                    busy = viewModel.photoBusy,
+                    error = viewModel.photoError,
+                    load = viewModel::loadPhoto,
+                    newCameraUri = viewModel::newCameraUri,
+                    onPicked = viewModel::onPhotoPicked,
+                    onRemove = viewModel::removePhoto,
+                    onError = viewModel::showPhotoError,
+                )
+            },
         )
     }
 
@@ -117,6 +129,7 @@ private fun MaintenanceFormContent(
     onAddCustomPart: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    photoSection: @Composable () -> Unit = {},
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var customPart by remember { mutableStateOf("") }
@@ -220,6 +233,8 @@ private fun MaintenanceFormContent(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        photoSection()
 
         Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Kaydet") }
     }

@@ -63,6 +63,8 @@ data class MaintenanceRecord(
     val cost: Double?,
     val serviceName: String?,
     val note: String?,
+    /** Fiş/fatura fotoğrafının uygulama klasöründeki dosya adı (ör. "fis_ab12.jpg"). */
+    val photoFile: String? = null,
 )
 
 /** Hangi bakımda hangi parçanın değiştiği (bir bakımda birden çok parça olabilir). */
@@ -107,6 +109,7 @@ data class RecordWithPartNames(
     val note: String?,
     /** Virgülle ayrılmış parça adları; parça seçilmediyse null. */
     val partNames: String?,
+    val photoFile: String? = null,
 )
 
 /** Yeni araç eklenince gelen hazır parça listesi ve varsayılan aralıkları. */
