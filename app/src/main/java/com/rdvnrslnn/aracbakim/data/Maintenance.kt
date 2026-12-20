@@ -32,6 +32,12 @@ data class Part(
     /** false ise Bakım ekranında durumu gösterilmez (ör. elektrikli araçta motor yağı). */
     val tracked: Boolean = true,
     val sortOrder: Int = 0,
+    /**
+     * Kullanıcının bakım kaydı girmeden bildirdiği son değişim (km ve tarih).
+     * Geçmiş bakımları tek tek girmek istemeyenler için; bakım kaydı daha yeniyse o esas alınır.
+     */
+    val knownLastKm: Int? = null,
+    val knownLastDateEpochDay: Long? = null,
 )
 
 /** Bir servis ziyareti / bakım kaydı. */

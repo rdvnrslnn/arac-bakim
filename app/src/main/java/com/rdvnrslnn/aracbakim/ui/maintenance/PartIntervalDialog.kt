@@ -4,8 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -20,36 +29,102 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.Part
+import com.rdvnrslnn.aracbakim.data.PartLastChange
+import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
+import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.formatKm
+import java.time.LocalDate
 
-/** Bir parçanın değişim aralığını (km ve ay) ve takip edilip edilmeyeceğini düzenler. */
+/**
+ * Bir parçanın ayarları: son değiştiği km ve tarih (bakım kaydı girmeden),
+ * değişim aralığı (km ve ay) ve takip edilip edilmeyeceği.
+ */
 @Composable
-fun PartIntervalDialog(part: Part, onDismiss: () -> Unit, onSave: (Part) -> Unit) {
+fun PartIntervalDialog(
+    part: Part,
+    lastChange: PartLastChange?,
+    onDismiss: () -> Unit,
+    onSave: (Part) -> Unit,
+) {
+    var lastKm by remember { mutableStateOf(part.knownLastKm?.toString().orEmpty()) }
+    var lastDate by remember {
+        mutableStateOf(part.knownLastDateEpochDay?.let(LocalDate::ofEpochDay) ?: LocalDate.now())
+    }
     var km by remember { mutableStateOf(part.intervalKm?.toString().orEmpty()) }
     var months by remember { mutableStateOf(part.intervalMonths?.toString().orEmpty()) }
     var tracked by remember { mutableStateOf(part.tracked) }
+    var pickDate by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(part.name) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Kaç km'de ya da kaç ayda bir değişsin? Hangisi önce dolarsa o esas alınır. Birini boş bırakabilirsin.")
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text("En son ne zaman değişti?", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Geçmiş bakımları tek tek girmen gerekmez; son değiştiği km'yi yazman yeterli.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 OutlinedTextField(
-                    value = km,
-                    onValueChange = { km = it.filter(Char::isDigit).take(7) },
-                    label = { Text("Her kaç km'de") },
+                    value = lastKm,
+                    onValueChange = { lastKm = it.filter(Char::isDigit).take(7) },
+                    label = { Text("Son değiştiği km") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = months,
-                    onValueChange = { months = it.filter(Char::isDigit).take(3) },
-                    label = { Text("Her kaç ayda") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                if (lastKm.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = formatDate(lastDate),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Yaklaşık tarih") },
+                        trailingIcon = {
+                            IconButton(onClick = { pickDate = true }) {
+                                Icon(Icons.Filled.CalendarMonth, contentDescription = "Tarih seç")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (lastChange != null && part.knownLastKm != lastChange.km) {
+                    Text(
+                        "Bakım kayıtlarına göre son değişim: ${formatKm(lastChange.km)}, ${formatDate(lastChange.dateEpochDay)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+
+                Text("Ne sıklıkla değişir?", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Hangisi önce dolarsa o esas alınır. Birini boş bırakabilirsin.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = km,
+                        onValueChange = { km = it.filter(Char::isDigit).take(7) },
+                        label = { Text("Her kaç km") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = months,
+                        onValueChange = { months = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Her kaç ay") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Bu parçayı takip et", modifier = Modifier.weight(1f))
                     Switch(checked = tracked, onCheckedChange = { tracked = it })
@@ -58,15 +133,26 @@ fun PartIntervalDialog(part: Part, onDismiss: () -> Unit, onSave: (Part) -> Unit
         },
         confirmButton = {
             TextButton(onClick = {
+                val known = lastKm.toIntOrNull()
                 onSave(
                     part.copy(
                         intervalKm = km.toIntOrNull()?.takeIf { it > 0 },
                         intervalMonths = months.toIntOrNull()?.takeIf { it > 0 },
                         tracked = tracked,
+                        knownLastKm = known,
+                        knownLastDateEpochDay = known?.let { lastDate.toEpochDay() },
                     ),
                 )
             }) { Text("Kaydet") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
     )
+
+    if (pickDate) {
+        PastDatePickerDialog(
+            initial = lastDate,
+            onDismiss = { pickDate = false },
+            onPick = { lastDate = it; pickDate = false },
+        )
+    }
 }

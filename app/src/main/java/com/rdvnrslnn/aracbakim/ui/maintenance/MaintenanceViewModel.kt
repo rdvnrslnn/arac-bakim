@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class MaintenanceUiState(
     /** Takip edilen parçalar, en acil olan başta. */
@@ -21,7 +22,10 @@ data class MaintenanceUiState(
     val untracked: List<Part> = emptyList(),
     val records: List<RecordWithPartNames> = emptyList(),
     val loading: Boolean = true,
-)
+) {
+    /** Hiçbir parça için değişim bilgisi yok mu (yeni kullanıcı). */
+    val noPartInfo: Boolean get() = !loading && tracked.none { it.lastChange != null }
+}
 
 /** Bakım sekmesi ve Özet'teki "en yakın bakım" kartı için seçili aracın bakım durumu. */
 class MaintenanceViewModel(
@@ -51,5 +55,16 @@ class MaintenanceViewModel(
 
     fun updatePart(part: Part) {
         viewModelScope.launch { repository.updatePart(part) }
+    }
+
+    /** Hızlı başlangıç: motor yağı ve yağ filtresinin son değiştiği km ve tarih. */
+    fun setLastOilChange(km: Int, date: LocalDate) {
+        val oilParts = (uiState.value.tracked.map { it.part } + uiState.value.untracked)
+            .filter { it.name in OIL_PARTS }
+        viewModelScope.launch { repository.setKnownLastChange(oilParts, km, date) }
+    }
+
+    companion object {
+        val OIL_PARTS = setOf("Motor yağı", "Yağ filtresi")
     }
 }

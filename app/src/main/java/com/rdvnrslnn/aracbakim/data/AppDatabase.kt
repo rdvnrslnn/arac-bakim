@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
  */
 @Database(
     entities = [Vehicle::class, Part::class, MaintenanceRecord::class, RecordPart::class, FuelRecord::class, Reminder::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         // 1 -> 2: parça ve bakım tabloları eklendi. Eski araç verileri korunur.
@@ -21,6 +21,8 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 2, to = 3),
         // 3 -> 4: tarih hatırlatmaları tablosu eklendi.
         AutoMigration(from = 3, to = 4),
+        // 4 -> 5: parçalara elle girilen "son değişim" km ve tarihi eklendi.
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {

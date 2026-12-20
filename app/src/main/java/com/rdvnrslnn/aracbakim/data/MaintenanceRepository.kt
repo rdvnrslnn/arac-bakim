@@ -12,8 +12,21 @@ class MaintenanceRepository(
     fun observePartStatuses(vehicleId: Long): Flow<List<Pair<Part, PartLastChange?>>> =
         combine(dao.observeParts(vehicleId), dao.observeLastChanges(vehicleId)) { parts, changes ->
             val byPart = changes.associateBy { it.partId }
-            parts.map { it to byPart[it.id] }
+            parts.map { it to latestChange(it, byPart[it.id]) }
         }
+
+    /** Kayıttan gelen son değişim ile kullanıcının elle girdiği son değişimden hangisi daha yeniyse o. */
+    private fun latestChange(part: Part, fromRecords: PartLastChange?): PartLastChange? {
+        val known = part.knownLastKm?.let { km ->
+            PartLastChange(part.id, km, part.knownLastDateEpochDay ?: LocalDate.now().toEpochDay())
+        }
+        return listOfNotNull(fromRecords, known).maxWithOrNull(compareBy({ it.km }, { it.dateEpochDay }))
+    }
+
+    /** "Son değişim" bilgisini birden çok parçaya birlikte yazar (ör. motor yağı + yağ filtresi). */
+    suspend fun setKnownLastChange(parts: List<Part>, km: Int, date: LocalDate) {
+        parts.forEach { dao.updatePart(it.copy(knownLastKm = km, knownLastDateEpochDay = date.toEpochDay())) }
+    }
 
     fun observeParts(vehicleId: Long): Flow<List<Part>> = dao.observeParts(vehicleId)
 
