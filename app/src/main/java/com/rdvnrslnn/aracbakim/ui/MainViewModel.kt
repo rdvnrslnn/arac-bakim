@@ -3,6 +3,7 @@ package com.rdvnrslnn.aracbakim.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
+import com.rdvnrslnn.aracbakim.data.ReminderRepository
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ sealed interface MainUiState {
 class MainViewModel(
     private val repository: VehicleRepository,
     private val maintenanceRepository: MaintenanceRepository,
+    private val reminderRepository: ReminderRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<MainUiState> =
@@ -34,8 +36,11 @@ class MainViewModel(
                 MainUiState.Ready(vehicles, selected)
             }
         }.onEach { state ->
-            // Seçili aracın hazır parça listesi yoksa ekle (yeni araç ya da eski sürümden gelen araç).
-            if (state is MainUiState.Ready) maintenanceRepository.ensureDefaultParts(state.selected)
+            // Seçili aracın hazır parça ve tarih listesi yoksa ekle (yeni araç ya da eski sürümden gelen araç).
+            if (state is MainUiState.Ready) {
+                maintenanceRepository.ensureDefaultParts(state.selected)
+                reminderRepository.ensureDefaults(state.selected.id)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 
     fun selectVehicle(id: Long) = repository.select(id)

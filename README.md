@@ -14,7 +14,10 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Parça değişim aralıklarını (km ve ay) düzenleme, parçayı takip dışı bırakma
 - Yakıt kaydı (tarih ve tutar), Yakıt sekmesinde bu ay / bu yıl toplamı ve aylara göre kayıtlar
 - Özet'te en yakın 2 bakım ve bu ayın gideri (yakıt + bakım)
-- Tarihler sekmesi şimdilik "Yakında" yazıyor
+- Tarihler sekmesi: muayene, trafik sigortası, kasko, MTV (Ocak ve Temmuz) ve kış/yaz lastiği tarihleri, kalan gün, "Yenilendi" düğmesi ve TÜVTÜRK randevu bağlantısı
+- Bildirimler: tarihlerden 30, 7 ve 1 gün önce, son gün ve tarih geçince (her sabah kontrol edilir)
+- Ayarlar: haftalık ya da aylık "Güncel km'ni gir" hatırlatması, bildirim izni
+- Özet'te yaklaşan 3 tarih
 
 ## Teknik bilgi
 
@@ -27,8 +30,9 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 ```
 app/src/main/java/com/rdvnrslnn/aracbakim/
 ├── MainActivity.kt          Uygulamanın giriş noktası
-├── AracBakimApp.kt          Veritabanını bir kez oluşturur
-├── data/                    Veritabanı: araç, parça, bakım ve yakıt tabloları, kalan km hesabı (PartStatus)
+├── AracBakimApp.kt          Veritabanını bir kez oluşturur, günlük hatırlatma görevini kurar
+├── notify/                  Bildirimler ve her gün çalışan hatırlatma görevi (ReminderWorker)
+├── data/                    Veritabanı: araç, parça, bakım, yakıt ve tarih tabloları, kalan km hesabı, ayarlar
 └── ui/
     ├── AracBakimNavHost.kt  Ekranlar arası geçiş
     ├── HomeScreen.kt        Alt menülü ana ekran (Özet, Bakım, Yakıt, Tarihler)
@@ -36,6 +40,8 @@ app/src/main/java/com/rdvnrslnn/aracbakim/
     ├── summary/             Özet ekranı
     ├── maintenance/         Bakım sekmesi, bakım formu, parça aralığı penceresi
     ├── fuel/                Yakıt sekmesi ve yakıt formu
+    ├── dates/               Tarihler sekmesi
+    ├── settings/            Ayarlar ekranı
     ├── vehicle/             Araç ekleme / düzenleme ekranı
     ├── common/              Km ve para biçimlendirme
     └── theme/               Renkler

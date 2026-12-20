@@ -25,8 +25,11 @@ fun PartState.color(): Color = when (this) {
 
 /** Renkli durum noktası. */
 @Composable
-fun StatusDot(state: PartState, modifier: Modifier = Modifier) {
-    Box(modifier.size(12.dp).background(state.color(), CircleShape))
+fun StatusDot(state: PartState, modifier: Modifier = Modifier) = ColorDot(state.color(), modifier)
+
+@Composable
+fun ColorDot(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(12.dp).background(color, CircleShape))
 }
 
 /** "2.350 km kaldı · 5 ay kaldı" gibi kısa durum metni. */

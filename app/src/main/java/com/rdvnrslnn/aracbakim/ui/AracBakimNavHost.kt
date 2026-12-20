@@ -12,7 +12,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormScreen
+import com.rdvnrslnn.aracbakim.ui.settings.SettingsScreen
+import com.rdvnrslnn.aracbakim.ui.settings.SettingsViewModel
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
@@ -22,6 +25,7 @@ import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
 private object Routes {
     const val HOME = "home"
     const val NEW_VEHICLE = "vehicle/new"
+    const val SETTINGS = "settings"
     const val EDIT_VEHICLE = "vehicle/edit/{${VehicleFormViewModel.ARG_VEHICLE_ID}}"
     fun editVehicle(id: Long) = "vehicle/edit/$id"
 
@@ -70,6 +74,19 @@ fun AracBakimNavHost(
                         },
                         onAddFuel = { navController.navigate(Routes.newFuel(s.selected.id)) },
                         onOpenFuelRecord = { recordId -> navController.navigate(Routes.editFuel(s.selected.id, recordId)) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    )
+                }
+                composable(Routes.SETTINGS) {
+                    val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+                    val km by settingsVm.kmReminder.collectAsStateWithLifecycle()
+                    val permission = rememberNotificationPermission()
+                    SettingsScreen(
+                        kmSettings = km,
+                        notificationsAllowed = permission.granted,
+                        onKmSettingsChange = settingsVm::setKmReminder,
+                        onAllowNotifications = permission::request,
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(Routes.NEW_VEHICLE) {

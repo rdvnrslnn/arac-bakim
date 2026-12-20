@@ -13,14 +13,24 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /** Bugün ve öncesindeki bir tarihi seçtiren pencere (bakım ve yakıt kayıtları için). */
+@Composable
+fun PastDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) =
+    DatePickerPopup(initial, allowFuture = false, onDismiss = onDismiss, onPick = onPick)
+
+/** Tarih seçtiren pencere. allowFuture = false ise ileri tarihler seçilemez. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PastDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+fun DatePickerPopup(
+    initial: LocalDate,
+    allowFuture: Boolean,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate) -> Unit,
+) {
     val todayMillis = LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
+            override fun isSelectableDate(utcTimeMillis: Long) = allowFuture || utcTimeMillis <= todayMillis
         },
     )
     DatePickerDialog(
