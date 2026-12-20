@@ -11,8 +11,8 @@ import androidx.room.RoomDatabase
  * Yeni tablo eklendiğinde (bakım, yakıt, tarihler) buraya eklenir ve version artırılır.
  */
 @Database(
-    entities = [Vehicle::class, Part::class, MaintenanceRecord::class, RecordPart::class, FuelRecord::class, Reminder::class],
-    version = 5,
+    entities = [Vehicle::class, Part::class, MaintenanceRecord::class, RecordPart::class, FuelRecord::class, Reminder::class, KmLog::class],
+    version = AppDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         // 1 -> 2: parça ve bakım tabloları eklendi. Eski araç verileri korunur.
@@ -23,6 +23,8 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 3, to = 4),
         // 4 -> 5: parçalara elle girilen "son değişim" km ve tarihi eklendi.
         AutoMigration(from = 4, to = 5),
+        // 5 -> 6: km geçmişi tablosu ve bakım kaydına fiş fotoğrafı eklendi.
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,9 +32,15 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun maintenanceDao(): MaintenanceDao
     abstract fun fuelDao(): FuelDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun kmLogDao(): KmLogDao
 
     companion object {
+        const val NAME = "arac_bakim.db"
+
+        /** Şu anki veritabanı sürümü; yedek dosyası bundan yeniyse geri yüklenmez. */
+        const val VERSION = 6
+
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "arac_bakim.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, NAME).build()
     }
 }

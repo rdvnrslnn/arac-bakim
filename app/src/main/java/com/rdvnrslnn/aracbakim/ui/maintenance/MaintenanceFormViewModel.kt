@@ -1,5 +1,7 @@
 package com.rdvnrslnn.aracbakim.ui.maintenance
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.MaintenanceRecord
 import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
 import com.rdvnrslnn.aracbakim.data.Part
+import com.rdvnrslnn.aracbakim.data.ReceiptPhotos
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
 import com.rdvnrslnn.aracbakim.ui.common.moneyToInput
 import com.rdvnrslnn.aracbakim.ui.common.parseMoney
@@ -25,6 +28,8 @@ data class MaintenanceForm(
     val serviceName: String = "",
     val note: String = "",
     val partIds: Set<Long> = emptySet(),
+    /** Fiş fotoğrafının dosya adı; yoksa null. */
+    val photoFile: String? = null,
 )
 
 data class MaintenanceFormErrors(
@@ -39,6 +44,7 @@ class MaintenanceFormViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: MaintenanceRepository,
     vehicleRepository: VehicleRepository,
+    private val photos: ReceiptPhotos,
 ) : ViewModel() {
 
     private val vehicleId: Long = checkNotNull(savedStateHandle[ARG_VEHICLE_ID])
@@ -55,6 +61,16 @@ class MaintenanceFormViewModel(
         private set
     var done by mutableStateOf(false)
         private set
+    var photoBusy by mutableStateOf(false)
+        private set
+    var photoError by mutableStateOf<String?>(null)
+        private set
+
+    /** Kayıtta zaten olan fotoğraf (düzenlemede). */
+    private var savedPhoto: String? = null
+    /** Bu ekranda eklenen fotoğraflar; kaydedilmezse silinir. */
+    private val importedPhotos = mutableSetOf<String>()
+    private var saved = false
 
     init {
         viewModelScope.launch {
@@ -67,7 +83,9 @@ class MaintenanceFormViewModel(
                     serviceName = r.serviceName.orEmpty(),
                     note = r.note.orEmpty(),
                     partIds = repository.getRecordPartIds(recordId).toSet(),
+                    photoFile = r.photoFile,
                 )
+                savedPhoto = r.photoFile
             } else {
                 // Yeni kayıtta km, aracın güncel km'siyle dolu gelir.
                 vehicleRepository.get(vehicleId)?.let { form = form.copy(km = it.currentKm.toString()) }
@@ -96,6 +114,32 @@ class MaintenanceFormViewModel(
         }
     }
 
+    fun onPhotoPicked(uri: Uri) {
+        photoBusy = true
+        photoError = null
+        viewModelScope.launch {
+            try {
+                val name = photos.import(uri)
+                importedPhotos += name
+                onChange(form.copy(photoFile = name))
+            } catch (e: Exception) {
+                photoError = "Fotoğraf eklenemedi."
+            } finally {
+                photoBusy = false
+            }
+        }
+    }
+
+    fun newCameraUri(): Uri = photos.newCameraUri()
+
+    fun removePhoto() = onChange(form.copy(photoFile = null))
+
+    fun showPhotoError(message: String) {
+        photoError = message
+    }
+
+    suspend fun loadPhoto(name: String, maxSide: Int): Bitmap? = photos.load(name, maxSide)
+
     fun save() {
         val f = form
         val km = f.km.toIntOrNull()
@@ -116,9 +160,13 @@ class MaintenanceFormViewModel(
             cost = cost,
             serviceName = f.serviceName.trim().ifBlank { null },
             note = f.note.trim().ifBlank { null },
+            photoFile = f.photoFile,
         )
         viewModelScope.launch {
             repository.saveRecord(record, f.partIds)
+            saved = true
+            // Artık kullanılmayan fotoğrafları sil.
+            (importedPhotos + listOfNotNull(savedPhoto)).filter { it != f.photoFile }.forEach(photos::delete)
             done = true
         }
     }
@@ -127,8 +175,15 @@ class MaintenanceFormViewModel(
         val id = recordId ?: return
         viewModelScope.launch {
             repository.deleteRecord(id)
+            saved = true
+            (importedPhotos + listOfNotNull(savedPhoto)).forEach(photos::delete)
             done = true
         }
+    }
+
+    override fun onCleared() {
+        // Kaydetmeden çıkıldıysa bu ekranda eklenen fotoğraflar gereksiz.
+        if (!saved) importedPhotos.forEach(photos::delete)
     }
 
     companion object {

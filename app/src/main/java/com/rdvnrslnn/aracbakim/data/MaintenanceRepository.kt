@@ -7,6 +7,7 @@ import java.time.LocalDate
 class MaintenanceRepository(
     private val dao: MaintenanceDao,
     private val vehicleDao: VehicleDao,
+    private val kmLogDao: KmLogDao,
 ) {
     /** Aracın parçaları ve her birinin son değişimi birlikte. */
     fun observePartStatuses(vehicleId: Long): Flow<List<Pair<Part, PartLastChange?>>> =
@@ -67,9 +68,12 @@ class MaintenanceRepository(
      */
     suspend fun saveRecord(record: MaintenanceRecord, partIds: Collection<Long>) {
         dao.saveRecord(record, partIds)
+        kmLogDao.log(record.vehicleId, record.km, LocalDate.ofEpochDay(record.dateEpochDay))
         val vehicle = vehicleDao.getById(record.vehicleId) ?: return
         if (record.km > vehicle.currentKm) vehicleDao.updateKm(vehicle.id, record.km)
     }
 
     suspend fun deleteRecord(id: Long) = dao.deleteRecord(id)
+
+    suspend fun usedPhotoFiles(): Set<String> = dao.allPhotoFiles().toSet()
 }

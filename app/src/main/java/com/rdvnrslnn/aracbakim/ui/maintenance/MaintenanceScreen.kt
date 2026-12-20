@@ -1,5 +1,9 @@
 package com.rdvnrslnn.aracbakim.ui.maintenance
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -162,6 +166,14 @@ private fun RecordRow(record: RecordWithPartNames, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
+                if (record.photoFile != null) {
+                    Icon(
+                        Icons.Filled.Receipt,
+                        contentDescription = "Fiş fotoğrafı var",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                    )
+                }
                 record.cost?.let { Text(formatMoney(it), style = MaterialTheme.typography.titleSmall) }
             }
             Text(

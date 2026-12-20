@@ -3,6 +3,8 @@ package com.rdvnrslnn.aracbakim
 import android.app.Application
 import androidx.work.Configuration
 import com.rdvnrslnn.aracbakim.data.AppDatabase
+import com.rdvnrslnn.aracbakim.data.BackupManager
+import com.rdvnrslnn.aracbakim.data.ReceiptPhotos
 import com.rdvnrslnn.aracbakim.data.FuelRepository
 import com.rdvnrslnn.aracbakim.data.ReminderRepository
 import com.rdvnrslnn.aracbakim.data.SettingsRepository
@@ -25,12 +27,14 @@ class AracBakimApp : Application(), Configuration.Provider {
 
     val database: AppDatabase by lazy { AppDatabase.create(this) }
     val vehicleRepository: VehicleRepository by lazy {
-        VehicleRepository(database.vehicleDao(), this)
+        VehicleRepository(database.vehicleDao(), database.kmLogDao(), this)
     }
     val maintenanceRepository: MaintenanceRepository by lazy {
-        MaintenanceRepository(database.maintenanceDao(), database.vehicleDao())
+        MaintenanceRepository(database.maintenanceDao(), database.vehicleDao(), database.kmLogDao())
     }
     val fuelRepository: FuelRepository by lazy { FuelRepository(database.fuelDao()) }
     val reminderRepository: ReminderRepository by lazy { ReminderRepository(database.reminderDao()) }
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
+    val receiptPhotos: ReceiptPhotos by lazy { ReceiptPhotos(this) }
+    val backupManager: BackupManager by lazy { BackupManager(this, receiptPhotos) { database } }
 }

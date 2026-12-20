@@ -12,6 +12,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rdvnrslnn.aracbakim.ui.costs.CostsScreen
+import com.rdvnrslnn.aracbakim.ui.costs.CostsViewModel
 import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormScreen
 import com.rdvnrslnn.aracbakim.ui.settings.SettingsScreen
@@ -37,6 +39,8 @@ private object Routes {
     fun editMaintenance(vehicleId: Long, recordId: Long) = "maintenance/edit/$vehicleId/$recordId"
 
     const val NEW_FUEL = "fuel/new/{$V}"
+    const val COSTS = "costs/{$V}"
+    fun costs(vehicleId: Long) = "costs/$vehicleId"
     const val EDIT_FUEL = "fuel/edit/{$V}/{$R}"
     fun newFuel(vehicleId: Long) = "fuel/new/$vehicleId"
     fun editFuel(vehicleId: Long, recordId: Long) = "fuel/edit/$vehicleId/$recordId"
@@ -75,17 +79,34 @@ fun AracBakimNavHost(
                         onAddFuel = { navController.navigate(Routes.newFuel(s.selected.id)) },
                         onOpenFuelRecord = { recordId -> navController.navigate(Routes.editFuel(s.selected.id, recordId)) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenCosts = { navController.navigate(Routes.costs(s.selected.id)) },
                     )
+                }
+                composable(
+                    Routes.COSTS,
+                    arguments = listOf(navArgument(MaintenanceFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
+                ) { entry ->
+                    val vehicleId = entry.arguments?.getLong(MaintenanceFormViewModel.ARG_VEHICLE_ID) ?: 0L
+                    val costsVm: CostsViewModel = viewModel(factory = AppViewModelProvider.costs(vehicleId))
+                    val costs by costsVm.uiState.collectAsStateWithLifecycle()
+                    CostsScreen(state = costs, onSelectYear = costsVm::selectYear, onBack = { navController.popBackStack() })
                 }
                 composable(Routes.SETTINGS) {
                     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
                     val km by settingsVm.kmReminder.collectAsStateWithLifecycle()
+                    val backupState by settingsVm.backupState.collectAsStateWithLifecycle()
                     val permission = rememberNotificationPermission()
                     SettingsScreen(
                         kmSettings = km,
                         notificationsAllowed = permission.granted,
                         onKmSettingsChange = settingsVm::setKmReminder,
                         onAllowNotifications = permission::request,
+                        backupState = backupState,
+                        onExport = settingsVm::export,
+                        onPickRestore = settingsVm::prepareRestore,
+                        onConfirmRestore = settingsVm::confirmRestore,
+                        onCancelRestore = settingsVm::cancelRestore,
+                        onDismissMessage = settingsVm::dismissMessage,
                         onBack = { navController.popBackStack() },
                     )
                 }

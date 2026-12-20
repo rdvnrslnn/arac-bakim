@@ -1,5 +1,10 @@
 package com.rdvnrslnn.aracbakim.ui.settings
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +16,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -34,11 +43,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.rdvnrslnn.aracbakim.data.BackupInfo
 import com.rdvnrslnn.aracbakim.data.KmReminderFrequency
 import com.rdvnrslnn.aracbakim.data.KmReminderSettings
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -47,7 +59,7 @@ private val turkish = Locale.forLanguageTag("tr-TR")
 fun DayOfWeek.turkishName(): String =
     getDisplayName(TextStyle.FULL, turkish).replaceFirstChar { it.titlecase(turkish) }
 
-/** Ayarlar: bildirim izni ve km hatırlatmasının sıklığı. */
+/** Ayarlar: bildirim izni, km hatırlatmasının sıklığı ve yedekleme. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -56,6 +68,12 @@ fun SettingsScreen(
     onKmSettingsChange: (KmReminderSettings) -> Unit,
     onAllowNotifications: () -> Unit,
     onBack: () -> Unit,
+    backupState: BackupUiState = BackupUiState.Idle,
+    onExport: (Uri) -> Unit = {},
+    onPickRestore: (Uri) -> Unit = {},
+    onConfirmRestore: () -> Unit = {},
+    onCancelRestore: () -> Unit = {},
+    onDismissMessage: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -124,8 +142,103 @@ fun SettingsScreen(
                 )
                 KmReminderFrequency.OFF -> Unit
             }
+
+            HorizontalDivider()
+
+            BackupSection(
+                state = backupState,
+                onExport = onExport,
+                onPickRestore = onPickRestore,
+                onDismissMessage = onDismissMessage,
+            )
         }
     }
+
+    when (backupState) {
+        is BackupUiState.ConfirmRestore -> RestoreConfirmDialog(backupState.info, onConfirmRestore, onCancelRestore)
+        BackupUiState.Restored -> RestartDialog()
+        else -> Unit
+    }
+}
+
+/** Yedek al / geri yükle düğmeleri ve son işlemin sonucu. */
+@Composable
+private fun BackupSection(
+    state: BackupUiState,
+    onExport: (Uri) -> Unit,
+    onPickRestore: (Uri) -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri -> uri?.let(onExport) }
+    val restoreLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(onPickRestore) }
+    val working = state == BackupUiState.Working
+
+    Text("Yedekleme", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Tüm araçların, bakım, yakıt ve tarih kayıtların ve fiş fotoğrafların tek bir dosyaya kaydedilir. " +
+            "Dosyayı Google Drive'a ya da bilgisayarına koyarsan telefon değişse de verilerin kaybolmaz.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { onDismissMessage(); exportLauncher.launch(backupFileName()) },
+            enabled = !working,
+        ) { Text("Yedek al") }
+        OutlinedButton(
+            onClick = { onDismissMessage(); restoreLauncher.launch(arrayOf("*/*")) },
+            enabled = !working,
+        ) { Text("Geri yükle") }
+    }
+    if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (state is BackupUiState.Message) {
+        Text(
+            state.text,
+            color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+private fun backupFileName(): String = "AracBakim-yedek-${LocalDate.now()}.zip"
+
+@Composable
+private fun RestoreConfirmDialog(info: BackupInfo, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Yedek geri yüklensin mi?") },
+        text = {
+            Text(
+                "Bu yedekte ${info.vehicleCount} araç, ${info.maintenanceCount} bakım, ${info.fuelCount} yakıt kaydı" +
+                    (if (info.photoCount > 0) " ve ${info.photoCount} fiş fotoğrafı" else "") + " var.\n\n" +
+                    "Telefondaki şu anki tüm kayıtlar silinip yerine bu yedek konacak. Uygulama yeniden açılacak.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Geri yükle") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Vazgeç") } },
+    )
+}
+
+/** Geri yüklemeden sonra veritabanı kapalı; uygulamayı baştan açmak gerekir. */
+@Composable
+private fun RestartDialog() {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Geri yükleme tamam") },
+        text = { Text("Kayıtların geri yüklendi. Uygulama şimdi yeniden açılacak.") },
+        confirmButton = { TextButton(onClick = { restartApp(context) }) { Text("Tamam") } },
+    )
+}
+
+private fun restartApp(context: Context) {
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    context.startActivity(Intent.makeRestartActivityTask(launch.component))
+    Runtime.getRuntime().exit(0)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

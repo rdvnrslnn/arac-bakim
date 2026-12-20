@@ -52,7 +52,7 @@ interface MaintenanceDao {
 
     @Query(
         """
-        SELECT r.id, r.dateEpochDay, r.km, r.cost, r.serviceName, r.note,
+        SELECT r.id, r.dateEpochDay, r.km, r.cost, r.serviceName, r.note, r.photoFile,
                (SELECT GROUP_CONCAT(p.name, ', ') FROM record_parts rp
                 JOIN parts p ON p.id = rp.partId WHERE rp.recordId = r.id) AS partNames
         FROM maintenance_records r
@@ -88,6 +88,10 @@ interface MaintenanceDao {
 
     @Query("DELETE FROM record_parts WHERE recordId = :recordId")
     suspend fun clearRecordParts(recordId: Long)
+
+    /** Kayıtlarda kullanılan tüm fotoğraf dosyaları (artık dosyaları temizlemek için). */
+    @Query("SELECT photoFile FROM maintenance_records WHERE photoFile IS NOT NULL")
+    suspend fun allPhotoFiles(): List<String>
 
     /** Kaydı ve değişen parçalarını tek seferde yazar (yeni ya da güncelleme). */
     @Transaction

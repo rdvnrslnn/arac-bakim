@@ -79,6 +79,7 @@ fun HomeScreen(
     onAddFuel: () -> Unit,
     onOpenFuelRecord: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCosts: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.SUMMARY) }
     // Seçili araca ait bakım verisi. Araç değişince key değiştiği için yenisi oluşur.
@@ -170,6 +171,7 @@ fun HomeScreen(
                 onOpenMaintenance = { tab = Tab.MAINTENANCE },
                 onAddMaintenance = onAddMaintenance,
                 onOpenFuel = { tab = Tab.FUEL },
+                onOpenCosts = onOpenCosts,
                 onAddFuel = onAddFuel,
                 upcomingDates = upcomingDates,
                 onOpenDates = { tab = Tab.DATES },

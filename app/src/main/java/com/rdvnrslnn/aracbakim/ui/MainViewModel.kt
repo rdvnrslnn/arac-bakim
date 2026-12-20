@@ -3,6 +3,7 @@ package com.rdvnrslnn.aracbakim.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
+import com.rdvnrslnn.aracbakim.data.ReceiptPhotos
 import com.rdvnrslnn.aracbakim.data.ReminderRepository
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
@@ -24,7 +25,12 @@ class MainViewModel(
     private val repository: VehicleRepository,
     private val maintenanceRepository: MaintenanceRepository,
     private val reminderRepository: ReminderRepository,
+    private val photos: ReceiptPhotos,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { photos.deleteUnused(maintenanceRepository.usedPhotoFiles()) }
+    }
 
     val uiState: StateFlow<MainUiState> =
         combine(repository.vehicles, repository.selectedId) { vehicles, selectedId ->
@@ -39,6 +45,7 @@ class MainViewModel(
             // Seçili aracın hazır parça ve tarih listesi yoksa ekle (yeni araç ya da eski sürümden gelen araç).
             if (state is MainUiState.Ready) {
                 maintenanceRepository.ensureDefaultParts(state.selected)
+                repository.ensureKmLog(state.selected)
                 reminderRepository.ensureDefaults(state.selected.id)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
