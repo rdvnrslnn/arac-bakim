@@ -28,18 +28,18 @@ class CostStatsTest {
         assertEquals(2500.0, stats.months[2].maintenance, 0.001)
         assertEquals(4000.0, stats.total, 0.001)
         assertEquals(12, stats.monthsCounted)
-        assertNull(stats.costPerKm)
+        assertNull(stats.kmCost)
     }
 
     @Test
-    fun yapilanYolVeKmBasinaMaliyet() {
-        val logs = listOf(log(day(2025, 11, 1), 90_000), log(day(2026, 2, 1), 92_000), log(day(2026, 10, 1), 100_000))
-        assertEquals(10_000, CostStats.kmDriven(2026, logs))
-        // önceki yıl kaydı yoksa yıl içindeki en düşük km'den başlar
-        assertEquals(8_000, CostStats.kmDriven(2026, logs.drop(1)))
-        assertNull(CostStats.kmDriven(2026, listOf(log(day(2026, 1, 1), 5000))))
+    fun yilinKmBasiMaliyeti() {
+        val logs = listOf(log(day(2025, 12, 31), 90_000), log(day(2026, 10, 1), 100_000))
         val stats = CostStats.compute(2026, listOf(fuel(day(2026, 5, 1), 15_000.0)), emptyList(), logs, today)
-        assertEquals(1.5, stats.costPerKm!!, 0.001)
+        // 1 Ocak'taki km, 31 Aralık ile 1 Ekim arasından orantıyla bulunur; hesap son km kaydında (1 Ekim) biter.
+        val cost = stats.kmCost!!
+        assertEquals(LocalDate.of(2026, 10, 1), cost.to)
+        assertEquals(9_963, cost.km)
+        assertEquals(15_000.0 / 9_963, cost.perKm!!, 0.001)
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.rdvnrslnn.aracbakim.ui.common.EmptyState
 import com.rdvnrslnn.aracbakim.ui.common.StatusRing
 import com.rdvnrslnn.aracbakim.ui.common.partIcon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,7 @@ fun MaintenanceScreen(
     onEditPart: (Part) -> Unit,
     onOpenRecord: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onExportReport: () -> Unit = {},
 ) {
     var showUntracked by remember { mutableStateOf(false) }
 
@@ -80,7 +82,18 @@ fun MaintenanceScreen(
             }
         }
 
-        item { Column(Modifier.padding(top = 8.dp)) { SectionTitle("Bakım geçmişi", null) } }
+        item {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { SectionTitle("Bakım geçmişi", null) }
+                if (state.records.isNotEmpty()) {
+                    TextButton(onClick = onExportReport) {
+                        Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("PDF rapor")
+                    }
+                }
+            }
+        }
         if (state.records.isEmpty() && !state.loading) {
             item {
                 EmptyState(

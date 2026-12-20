@@ -43,7 +43,7 @@ object AppViewModelProvider {
     }
 
     fun fuel(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {
-        initializer { FuelViewModel(vehicleId, app().fuelRepository) }
+        initializer { FuelViewModel(vehicleId, app().fuelRepository, app().vehicleRepository) }
     }
 
     fun costs(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {
