@@ -9,11 +9,13 @@ import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
+import com.rdvnrslnn.aracbakim.data.VehicleType
 import kotlinx.coroutines.launch
 import java.time.Year
 
 /** Formdaki alanların o anki değerleri. Sayılar da yazı olarak tutulur, kaydederken çevrilir. */
 data class VehicleForm(
+    val type: VehicleType = VehicleType.OTOMOBIL,
     val brand: String = "",
     val model: String = "",
     val year: String = "",
@@ -56,6 +58,7 @@ class VehicleFormViewModel(
                 repository.get(vehicleId)?.let { v ->
                     original = v
                     form = VehicleForm(
+                        type = v.type,
                         brand = v.brand,
                         model = v.model,
                         year = v.year.toString(),
@@ -97,6 +100,7 @@ class VehicleFormViewModel(
             currentKm = km!!,
             plate = f.plate.trim().uppercase().ifBlank { null },
             createdAt = original?.createdAt ?: System.currentTimeMillis(),
+            type = f.type,
         )
         viewModelScope.launch {
             if (original == null) {

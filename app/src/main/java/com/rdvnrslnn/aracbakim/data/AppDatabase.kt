@@ -25,6 +25,8 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 4, to = 5),
         // 5 -> 6: km geçmişi tablosu ve bakım kaydına fiş fotoğrafı eklendi.
         AutoMigration(from = 5, to = 6),
+        // 6 -> 7: araç türü (otomobil / motosiklet) eklendi; eski araçlar otomobil sayılır.
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "arac_bakim.db"
 
         /** Şu anki veritabanı sürümü; yedek dosyası bundan yeniyse geri yüklenmez. */
-        const val VERSION = 6
+        const val VERSION = 7
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME).build()

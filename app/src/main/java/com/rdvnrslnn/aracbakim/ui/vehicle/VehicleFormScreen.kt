@@ -20,6 +20,9 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.FuelType
+import com.rdvnrslnn.aracbakim.data.VehicleType
+import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
 
 /**
@@ -91,6 +96,7 @@ fun VehicleFormScreen(
             form = viewModel.form,
             errors = viewModel.errors,
             showIntro = isFirstVehicle,
+            isEditing = viewModel.isEditing,
             onChange = viewModel::onChange,
             onSave = viewModel::save,
             modifier = Modifier.padding(padding),
@@ -118,6 +124,7 @@ private fun VehicleFormContent(
     form: VehicleForm,
     errors: VehicleFormErrors,
     showIntro: Boolean,
+    isEditing: Boolean,
     onChange: (VehicleForm) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
@@ -137,11 +144,23 @@ private fun VehicleFormContent(
             )
         }
 
+        VehicleTypeSelector(
+            selected = form.type,
+            onSelect = { onChange(form.copy(type = it)) },
+        )
+        if (isEditing) {
+            Text(
+                "Türü değiştirmek parça listesini değiştirmez; parçaları Bakım sekmesinden düzenleyebilirsin.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         OutlinedTextField(
             value = form.brand,
             onValueChange = { onChange(form.copy(brand = it)) },
             label = { Text("Marka") },
-            placeholder = { Text("ör. Renault") },
+            placeholder = { Text(if (form.type == VehicleType.MOTOSIKLET) "ör. Honda" else "ör. Renault") },
             isError = errors.brand != null,
             supportingText = errors.brand?.let { { Text(it) } },
             singleLine = true,
@@ -152,7 +171,7 @@ private fun VehicleFormContent(
             value = form.model,
             onValueChange = { onChange(form.copy(model = it)) },
             label = { Text("Model") },
-            placeholder = { Text("ör. Clio") },
+            placeholder = { Text(if (form.type == VehicleType.MOTOSIKLET) "ör. PCX 125" else "ör. Clio") },
             isError = errors.model != null,
             supportingText = errors.model?.let { { Text(it) } },
             singleLine = true,
@@ -224,6 +243,23 @@ private fun FuelTypeDropdown(selected: FuelType, onSelect: (FuelType) -> Unit) {
                     onClick = { onSelect(type); expanded = false },
                 )
             }
+        }
+    }
+}
+
+/** Otomobil / Motosiklet seçimi. Yeni araçta parça listesi ve tarih varsayılanları buna göre gelir. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VehicleTypeSelector(selected: VehicleType, onSelect: (VehicleType) -> Unit) {
+    val types = VehicleType.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        types.forEachIndexed { i, type ->
+            SegmentedButton(
+                selected = type == selected,
+                onClick = { onSelect(type) },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = types.size),
+                icon = { Icon(vehicleTypeIcon(type), contentDescription = null) },
+            ) { Text(type.label) }
         }
     }
 }

@@ -49,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.AracBakimApp
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
+import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
 import com.rdvnrslnn.aracbakim.ui.dates.DatesScreen
 import com.rdvnrslnn.aracbakim.ui.dates.DatesViewModel
@@ -249,6 +250,7 @@ private fun VehicleSwitcher(
         vehicles.forEach { v ->
             DropdownMenuItem(
                 text = { Text(v.displayName) },
+                leadingIcon = { Icon(vehicleTypeIcon(v.type), contentDescription = null) },
                 trailingIcon = { if (v.id == selected.id) Icon(Icons.Filled.Check, contentDescription = null) },
                 onClick = { onSelect(v.id); open = false },
             )
