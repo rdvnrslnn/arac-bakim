@@ -25,7 +25,7 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Bakım kaydına fiş/fatura fotoğrafı (kamera ya da galeri)
 - Yedekleme: Ayarlar'dan tüm veriler ve fotoğraflar tek .zip dosyasına alınır, aynı yerden geri yüklenir
 - Görünüm: renkli araç kartı ve TR plaka, dolan bakım halkaları ve parça simgeleri, gün rozetleri, sayarak gelen rakamlar, boş ekran çizimleri
-- Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve yeni uygulama simgesi
+- Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve uygulama simgesi (mor zemin, turuncu yol halkası, saat, yakıt ve bakım rozetleri)
 - Km başına maliyet: son 3 ay, bu yıl ve tüm zamanlar için (yakıt + bakım ÷ yapılan yol); en az 1.500 km yol gerekir
 - Yakıt sekmesinde "Son 3 ay · 100 km'de yakıt" parası (litre ya da depo fullemek gerekmez)
 - Ana ekran widget'ı: seçili aracın en acil 2 bakımı ve en yakın tarihi; veri değişince ve her gün yenilenir

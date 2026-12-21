@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Simge zemini: açık maviden koyu laciverte geçiş. -->
+<!-- Simge zemini: koyu mordan mora geçiş. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -14,8 +14,8 @@
                 android:startY="0"
                 android:endX="108"
                 android:endY="108">
-                <item android:offset="0" android:color="#FF2563B8" />
-                <item android:offset="1" android:color="#FF0D2C57" />
+                <item android:offset="0" android:color="#FF1F0C47" />
+                <item android:offset="1" android:color="#FF4A1A85" />
             </gradient>
         </aapt:attr>
     </path>

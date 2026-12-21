@@ -1,7 +1,7 @@
 <resources>
     <style name="Theme.AracBakim" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <!-- Açılış ekranı: mavi zemin ve uygulama simgesi. Uygulama açılınca Theme.AracBakim'e geçer. -->
+    <!-- Açılış ekranı: mor zemin ve uygulama simgesi. Uygulama açılınca Theme.AracBakim'e geçer. -->
     <style name="Theme.AracBakim.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
