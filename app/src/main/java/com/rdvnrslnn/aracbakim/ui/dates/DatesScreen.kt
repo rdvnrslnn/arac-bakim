@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -151,9 +152,15 @@ private fun ReminderCard(
                         OutlinedButton(onClick = onRenew) { Text("Yenilendi (+$years yıl)") }
                     }
                     if (reminder.type == ReminderType.MUAYENE) {
-                        FilledTonalButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Notifications.TUVTURK_URL)))
-                        }) { Text("TÜVTÜRK randevu") }
+                        FilledTonalButton(
+                            onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Notifications.TUVTURK_URL)))
+                            },
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            ),
+                        ) { Text("TÜVTÜRK randevu") }
                     }
                 }
             }

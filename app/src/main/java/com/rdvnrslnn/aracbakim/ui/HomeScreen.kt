@@ -266,6 +266,8 @@ private fun VehicleSwitcher(
 private fun AddButton(text: String, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.tertiary,
+        contentColor = MaterialTheme.colorScheme.onTertiary,
         icon = { Icon(Icons.Filled.Add, contentDescription = null) },
         text = { Text(text) },
     )

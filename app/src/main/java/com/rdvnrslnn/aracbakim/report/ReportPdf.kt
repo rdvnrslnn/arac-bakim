@@ -22,11 +22,11 @@ object ReportPdf {
     private const val MARGIN = 40f
     private const val FOOTER_H = 30f
 
-    private val BLUE = Color.rgb(0x1E, 0x5A, 0xA8)
-    private val NAVY = Color.rgb(0x0D, 0x2C, 0x57)
+    private val PURPLE = Color.rgb(0x6D, 0x28, 0xD9)
+    private val NAVY = Color.rgb(0x2A, 0x11, 0x60)
     private val GREY = Color.rgb(0x6B, 0x72, 0x80)
     private val LINE = Color.rgb(0xE5, 0xE7, 0xEB)
-    private val STRIPE = Color.rgb(0xF3, 0xF6, 0xFA)
+    private val STRIPE = Color.rgb(0xF6, 0xF2, 0xFC)
 
     fun write(data: ReportData, out: OutputStream) {
         val doc = PdfDocument()
@@ -123,7 +123,7 @@ object ReportPdf {
 
         fun header(data: ReportData) {
             val band = 70f
-            val bg = Paint().apply { color = BLUE }
+            val bg = Paint().apply { color = PURPLE }
             canvas.drawRoundRect(MARGIN, y, PAGE_W - MARGIN, y + band, 10f, 10f, bg)
             canvas.drawText("Bakım Geçmişi Raporu", MARGIN + 18f, y + 30f, paint(18f, bold = true, color = Color.WHITE))
             canvas.drawText(data.vehicle.displayName, MARGIN + 18f, y + 52f, paint(12f, color = Color.argb(230, 255, 255, 255)))

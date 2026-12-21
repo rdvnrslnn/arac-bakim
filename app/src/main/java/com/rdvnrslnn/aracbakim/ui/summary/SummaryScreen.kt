@@ -188,7 +188,8 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit, onKm: () -> Unit) 
             Text(
                 "Güncel km · güncelle ›",
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.85f),
+                // Mor kart üstünde turuncu vurgu (simgedeki yol halkası gibi).
+                color = Color(0xFFFFB066),
                 modifier = Modifier.clickable(onClick = onKm).padding(vertical = 4.dp),
             )
         }

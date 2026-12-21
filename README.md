@@ -20,7 +20,7 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Özet'te yaklaşan 3 tarih; muayene, sigorta ya da kasko tarihi girilmemişse "Tarihi gir" hatırlatması
 - Araç eklenince bir kez "Son yağ bakımı hangi km'deydi?" sorusu (bilinmiyorsa atlanabilir)
 - Her parça için "son değiştiği km ve tarih" girilebilir; kayıt olmadan da kalan km hesaplanır
-- Boş ekranlarda nereden başlanacağını gösteren ipuçları, mavi renk teması (açık ve koyu)
+- Boş ekranlarda nereden başlanacağını gösteren ipuçları, mor + turuncu renk teması (açık ve koyu), simgeyle uyumlu
 - Giderler ekranı: aylara göre yakıt + bakım grafiği, yıllık toplam, aylık ortalama, yapılan yol ve km başına maliyet
 - Bakım kaydına fiş/fatura fotoğrafı (kamera ya da galeri)
 - Yedekleme: Ayarlar'dan tüm veriler ve fotoğraflar tek .zip dosyasına alınır, aynı yerden geri yüklenir
