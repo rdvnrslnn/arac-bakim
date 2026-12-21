@@ -28,12 +28,28 @@ fun formatDate(epochDay: Long): String = formatDate(LocalDate.ofEpochDay(epochDa
 fun formatRemainingKm(km: Int): String =
     if (km >= 0) "${formatKm(km)} kaldı" else "${formatKm(-km)} geçti"
 
-/** Kalan/geçen süre: 45 -> "45 gün kaldı", 150 -> "5 ay kaldı", -10 -> "10 gün geçti" */
+/**
+ * Kalan/geçen süre: 45 -> "45 gün kaldı", 150 -> "5 ay kaldı", 2922 -> "8 yıl kaldı", 820 -> "2 yıl 3 ay kaldı",
+ * -10 -> "10 gün geçti". Aylar ortalama ay uzunluğuyla (30,44 gün) yuvarlanır; 96 ay = 2.922 gün "97 ay" çıkmasın.
+ */
 fun formatRemainingDays(days: Long): String {
     val abs = kotlin.math.abs(days)
-    val text = if (abs >= 60) "${abs / 30} ay" else "$abs gün"
+    val text = when {
+        abs < 60 -> "$abs gün"
+        else -> {
+            val months = kotlin.math.round(abs / AVG_MONTH_DAYS).toInt()
+            when {
+                months < 24 -> "$months ay"
+                months % 12 == 0 -> "${months / 12} yıl"
+                else -> "${months / 12} yıl ${months % 12} ay"
+            }
+        }
+    }
     return if (days >= 0) "$text kaldı" else "$text geçti"
 }
+
+/** Bir ayın ortalama gün sayısı (365,25 / 12). */
+private const val AVG_MONTH_DAYS = 30.44
 
 /**
  * Kullanıcının yazdığı tutarı sayıya çevirir.

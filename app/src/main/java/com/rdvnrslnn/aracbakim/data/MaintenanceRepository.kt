@@ -2,6 +2,7 @@ package com.rdvnrslnn.aracbakim.data
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 class MaintenanceRepository(
@@ -15,6 +16,10 @@ class MaintenanceRepository(
             val byPart = changes.associateBy { it.partId }
             parts.map { it to latestChange(it, byPart[it.id]) }
         }
+
+    /** Sadece bakım kayıtlarına göre her parçanın son değişimi (elle girilen bilgi hariç), parça id'sine göre. */
+    fun observeRecordChanges(vehicleId: Long): Flow<Map<Long, PartLastChange>> =
+        dao.observeLastChanges(vehicleId).map { list -> list.associateBy { it.partId } }
 
     /** Kayıttan gelen son değişim ile kullanıcının elle girdiği son değişimden hangisi daha yeniyse o. */
     private fun latestChange(part: Part, fromRecords: PartLastChange?): PartLastChange? {

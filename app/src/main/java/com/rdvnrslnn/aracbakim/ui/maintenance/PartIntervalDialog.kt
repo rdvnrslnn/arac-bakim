@@ -36,13 +36,16 @@ import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import java.time.LocalDate
 
 /**
- * Bir parçanın ayarları: son değiştiği km ve tarih (bakım kaydı girmeden),
- * değişim aralığı (km ve ay) ve takip edilip edilmeyeceği.
+ * Bir parçanın ayarları: son değiştiği km ve tarih, değişim aralığı (km ve ay) ve takip edilip edilmeyeceği.
+ *
+ * "En son ne zaman değişti?" sadece parçanın hiç bakım kaydı yokken sorulur (uygulamadan önceki değişimler için).
+ * Kayıt varsa son değişim kayıttan gelir; burada yalnızca bilgi olarak gösterilir.
  */
 @Composable
 fun PartIntervalDialog(
     part: Part,
-    lastChange: PartLastChange?,
+    /** Bakım kayıtlarına göre son değişim; kayıt yoksa null. */
+    recordChange: PartLastChange?,
     onDismiss: () -> Unit,
     onSave: (Part) -> Unit,
 ) {
@@ -64,39 +67,44 @@ fun PartIntervalDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 Text("En son ne zaman değişti?", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Geçmiş bakımları tek tek girmen gerekmez; son değiştiği km'yi yazman yeterli.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = lastKm,
-                    onValueChange = { lastKm = it.filter(Char::isDigit).take(7) },
-                    label = { Text("Son değiştiği km") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (lastKm.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = formatDate(lastDate),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Yaklaşık tarih") },
-                        trailingIcon = {
-                            IconButton(onClick = { pickDate = true }) {
-                                Icon(Icons.Filled.CalendarMonth, contentDescription = "Tarih seç")
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (lastChange != null && part.knownLastKm != lastChange.km) {
+                if (recordChange != null) {
                     Text(
-                        "Bakım kayıtlarına göre son değişim: ${formatKm(lastChange.km)}, ${formatDate(lastChange.dateEpochDay)}",
+                        "Son değişim: ${formatKm(recordChange.km)}, ${formatDate(recordChange.dateEpochDay)} (bakım kaydından)",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Yeni bir değişimde bakım kaydı girmen yeterli; kalan km kendiliğinden güncellenir.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                } else {
+                    Text(
+                        "Geçmiş bakımları tek tek girmen gerekmez; son değiştiği km'yi yazman yeterli.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = lastKm,
+                        onValueChange = { lastKm = it.filter(Char::isDigit).take(7) },
+                        label = { Text("Son değiştiği km") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (lastKm.isNotEmpty()) {
+                        OutlinedTextField(
+                            value = formatDate(lastDate),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Yaklaşık tarih") },
+                            trailingIcon = {
+                                IconButton(onClick = { pickDate = true }) {
+                                    Icon(Icons.Filled.CalendarMonth, contentDescription = "Tarih seç")
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -133,16 +141,18 @@ fun PartIntervalDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val known = lastKm.toIntOrNull()
-                onSave(
-                    part.copy(
-                        intervalKm = km.toIntOrNull()?.takeIf { it > 0 },
-                        intervalMonths = months.toIntOrNull()?.takeIf { it > 0 },
-                        tracked = tracked,
-                        knownLastKm = known,
-                        knownLastDateEpochDay = known?.let { lastDate.toEpochDay() },
-                    ),
+                val updated = part.copy(
+                    intervalKm = km.toIntOrNull()?.takeIf { it > 0 },
+                    intervalMonths = months.toIntOrNull()?.takeIf { it > 0 },
+                    tracked = tracked,
                 )
+                // Kayıt varken elle girilen son değişim gösterilmediği için olduğu gibi kalır.
+                if (recordChange != null) {
+                    onSave(updated)
+                } else {
+                    val known = lastKm.toIntOrNull()
+                    onSave(updated.copy(knownLastKm = known, knownLastDateEpochDay = known?.let { lastDate.toEpochDay() }))
+                }
             }) { Text("Kaydet") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },

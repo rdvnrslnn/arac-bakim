@@ -24,5 +24,10 @@ class FormatTest {
         assertEquals("45 gün kaldı", formatRemainingDays(45))
         assertEquals("5 ay kaldı", formatRemainingDays(150))
         assertEquals("10 gün geçti", formatRemainingDays(-10))
+        // 96 ay = 2.922 gün; eskiden 30'a bölündüğü için "97 ay" çıkıyordu.
+        assertEquals("8 yıl kaldı", formatRemainingDays(2_922))
+        assertEquals("2 yıl 3 ay kaldı", formatRemainingDays(822))
+        assertEquals("12 ay kaldı", formatRemainingDays(365))
+        assertEquals("2 ay geçti", formatRemainingDays(-60))
     }
 }
