@@ -1,7 +1,7 @@
 # Araç Bakım
 
 Otomobil ve motosiklet için bakım, yakıt ve tarih (muayene, sigorta, kasko, MTV) hatırlatıcı Android uygulaması.
-Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan gelecek.
+Tamamen ücretsiz ve reklamsız.
 
 ## Şu an neler çalışıyor
 
