@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -22,9 +21,6 @@ object Notifications {
     private const val CHANNEL_DATES = "tarih_hatirlatmalari"
     private const val CHANNEL_KM = "km_hatirlatmasi"
     private const val KM_NOTIFICATION_ID = 1
-
-    /** TÜVTÜRK'ün resmi sitesi; randevu buradan ücretsiz alınır. */
-    const val TUVTURK_URL = "https://www.tuvturk.com.tr"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -84,15 +80,6 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(dateText(type, due, daysLeft)))
             .setContentIntent(openAppIntent(context, reminderId.toInt()))
             .setAutoCancel(true)
-        if (type == ReminderType.MUAYENE && daysLeft >= -30) {
-            val web = PendingIntent.getActivity(
-                context,
-                100_000 + reminderId.toInt(),
-                Intent(Intent.ACTION_VIEW, Uri.parse(TUVTURK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_IMMUTABLE,
-            )
-            builder.addAction(0, "Randevu al", web)
-        }
         try {
             NotificationManagerCompat.from(context).notify(1_000 + reminderId.toInt(), builder.build())
         } catch (_: SecurityException) {
