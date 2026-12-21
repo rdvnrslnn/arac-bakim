@@ -225,7 +225,7 @@ fun HomeScreen(
     editingPart?.let { part ->
         PartIntervalDialog(
             part = part,
-            lastChange = maintenance.tracked.firstOrNull { it.part.id == part.id }?.lastChange,
+            recordChange = maintenance.recordChanges[part.id],
             onDismiss = { editingPart = null },
             onSave = { maintenanceVm.updatePart(it); editingPart = null },
         )

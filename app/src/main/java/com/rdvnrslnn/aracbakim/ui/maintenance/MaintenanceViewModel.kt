@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
 import com.rdvnrslnn.aracbakim.data.Part
+import com.rdvnrslnn.aracbakim.data.PartLastChange
 import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.data.RecordWithPartNames
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
@@ -21,6 +22,8 @@ data class MaintenanceUiState(
     /** Takip dışı bırakılan parçalar. */
     val untracked: List<Part> = emptyList(),
     val records: List<RecordWithPartNames> = emptyList(),
+    /** Bakım kaydı olan parçaların kayda göre son değişimi (parça id'sine göre). */
+    val recordChanges: Map<Long, PartLastChange> = emptyMap(),
     val loading: Boolean = true,
 ) {
     /** Hiçbir parça için değişim bilgisi yok mu (yeni kullanıcı). */
@@ -38,7 +41,8 @@ class MaintenanceViewModel(
         vehicleRepository.observe(vehicleId).filterNotNull(),
         repository.observePartStatuses(vehicleId),
         repository.observeRecords(vehicleId),
-    ) { vehicle, parts, records ->
+        repository.observeRecordChanges(vehicleId),
+    ) { vehicle, parts, records, recordChanges ->
         val (tracked, untracked) = parts.partition { it.first.tracked }
         MaintenanceUiState(
             tracked = tracked
@@ -46,6 +50,7 @@ class MaintenanceViewModel(
                 .sortedWith(PartStatus.urgencyOrder),
             untracked = untracked.map { it.first },
             records = records,
+            recordChanges = recordChanges,
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MaintenanceUiState())
