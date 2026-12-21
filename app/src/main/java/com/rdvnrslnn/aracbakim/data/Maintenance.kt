@@ -114,8 +114,9 @@ data class RecordWithPartNames(
 
 /** Yeni araç eklenince gelen hazır parça listesi ve varsayılan aralıkları. */
 object DefaultParts {
-    data class Template(val name: String, val km: Int?, val months: Int?)
+    data class Template(val name: String, val km: Int?, val months: Int?, val tracked: Boolean = true)
 
+    /** Otomobil için hazır liste. */
     val list = listOf(
         Template("Motor yağı", 10_000, 12),
         Template("Yağ filtresi", 10_000, 12),
@@ -129,17 +130,43 @@ object DefaultParts {
         Template("Lastik", 50_000, 60),
     )
 
-    /** Elektrikli araçlarda olmayan parçalar başta takip dışı gelir. */
-    private val notForElectric = setOf("Motor yağı", "Yağ filtresi", "Yakıt filtresi", "Triger seti", "Hava filtresi")
+    /**
+     * Motosiklet için hazır liste. Aralıklar genel öneridir; kullanıcı her parçada değiştirebilir.
+     * Antifriz her motorda olmadığı için (hava soğutmalılar) başta takip dışı gelir.
+     */
+    val motorcycleList = listOf(
+        Template("Motor yağı", 5_000, 12),
+        Template("Yağ filtresi", 5_000, 12),
+        Template("Hava filtresi", 12_000, 24),
+        Template("Buji", 12_000, 24),
+        Template("Zincir yağlama", 1_000, null),
+        Template("Zincir-dişli seti", 20_000, null),
+        Template("Fren balatası", 15_000, null),
+        Template("Fren hidroliği", null, 24),
+        Template("Ön lastik", 15_000, 60),
+        Template("Arka lastik", 10_000, 60),
+        Template("Akü", null, 36),
+        Template("Valf ayarı", 24_000, null),
+        Template("Antifriz", 30_000, 24, tracked = false),
+    )
 
-    fun forVehicle(vehicleId: Long, fuelType: FuelType): List<Part> = list.mapIndexed { i, t ->
-        Part(
-            vehicleId = vehicleId,
-            name = t.name,
-            intervalKm = t.km,
-            intervalMonths = t.months,
-            tracked = !(fuelType == FuelType.ELEKTRIK && t.name in notForElectric),
-            sortOrder = i,
-        )
-    }
+    /** Elektrikli araçlarda olmayan parçalar başta takip dışı gelir. */
+    private val notForElectric = setOf(
+        "Motor yağı", "Yağ filtresi", "Yakıt filtresi", "Triger seti", "Hava filtresi", "Buji", "Valf ayarı",
+    )
+
+    fun templatesFor(type: VehicleType): List<Template> =
+        if (type == VehicleType.MOTOSIKLET) motorcycleList else list
+
+    fun forVehicle(vehicleId: Long, type: VehicleType, fuelType: FuelType): List<Part> =
+        templatesFor(type).mapIndexed { i, t ->
+            Part(
+                vehicleId = vehicleId,
+                name = t.name,
+                intervalKm = t.km,
+                intervalMonths = t.months,
+                tracked = t.tracked && !(fuelType == FuelType.ELEKTRIK && t.name in notForElectric),
+                sortOrder = i,
+            )
+        }
 }

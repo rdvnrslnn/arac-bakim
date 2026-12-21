@@ -28,6 +28,7 @@ data class ReportData(
     fun vehicleInfo(): List<Pair<String, String>> = listOfNotNull(
         "Araç" to vehicle.displayName,
         vehicle.plate?.takeIf { it.isNotBlank() }?.let { "Plaka" to formatPlate(it) },
+        "Araç türü" to vehicle.type.label,
         "Model yılı" to vehicle.year.toString(),
         "Yakıt" to vehicle.fuelType.label,
         "Güncel km" to formatKm(vehicle.currentKm),

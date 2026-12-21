@@ -47,7 +47,7 @@ class MaintenanceRepository(
     /** Araçta hiç parça yoksa hazır listeyi ekler (yeni araçlar ve eski sürümden gelenler için). */
     suspend fun ensureDefaultParts(vehicle: Vehicle) {
         if (dao.countParts(vehicle.id) == 0) {
-            dao.insertParts(DefaultParts.forVehicle(vehicle.id, vehicle.fuelType))
+            dao.insertParts(DefaultParts.forVehicle(vehicle.id, vehicle.type, vehicle.fuelType))
         }
     }
 

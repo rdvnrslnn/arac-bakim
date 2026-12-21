@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rdvnrslnn.aracbakim.R
+import com.rdvnrslnn.aracbakim.data.VehicleType
 import com.rdvnrslnn.aracbakim.ui.common.CountdownBadge
 import com.rdvnrslnn.aracbakim.ui.common.LinkText
 import com.rdvnrslnn.aracbakim.ui.common.PlateBadge
@@ -40,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
@@ -69,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelType
@@ -156,7 +159,11 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit, onKm: () -> Unit) 
             .background(brush),
     ) {
         Icon(
-            painterResource(R.drawable.ic_car_logo),
+            if (vehicle.type == VehicleType.MOTOSIKLET) {
+                rememberVectorPainter(Icons.Filled.TwoWheeler)
+            } else {
+                painterResource(R.drawable.ic_car_logo)
+            },
             contentDescription = null,
             tint = Color.White,
             // Saydamlık katman olarak verilir; aynalar gövdeyle üst üste binince koyu iz kalmasın.
@@ -167,7 +174,11 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit, onKm: () -> Unit) 
                 Column(Modifier.weight(1f)) {
                     Text(vehicle.displayName, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        "${vehicle.year} · ${vehicle.fuelType.label}",
+                        listOfNotNull(
+                            vehicle.year.toString(),
+                            VehicleType.MOTOSIKLET.label.takeIf { vehicle.type == VehicleType.MOTOSIKLET },
+                            vehicle.fuelType.label,
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.85f),
                     )

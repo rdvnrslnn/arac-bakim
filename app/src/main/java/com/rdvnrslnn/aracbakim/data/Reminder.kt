@@ -82,15 +82,27 @@ data class Reminder(
             return if (thisYear.isBefore(today)) monthDay.atYear(today.year + 1) else thisYear
         }
 
+        /** Motosiklette başta kapalı gelenler; kullanıcı Tarihler'den açabilir. */
+        private val offForMotorcycle = setOf(ReminderType.KASKO, ReminderType.KIS_LASTIGI, ReminderType.YAZ_LASTIGI)
+
         /** Yeni araç için başlangıç satırları. Lastik tarihleri genel öneridir; kullanıcı değiştirebilir. */
-        fun defaultsFor(vehicleId: Long, today: LocalDate = LocalDate.now()): List<Reminder> =
+        fun defaultsFor(
+            vehicleId: Long,
+            vehicleType: VehicleType = VehicleType.OTOMOBIL,
+            today: LocalDate = LocalDate.now(),
+        ): List<Reminder> =
             ReminderType.entries.map { type ->
                 val due = when (type) {
                     ReminderType.KIS_LASTIGI -> LocalDate.of(today.year, 11, 15).toEpochDay()
                     ReminderType.YAZ_LASTIGI -> LocalDate.of(today.year, 4, 15).toEpochDay()
                     else -> null
                 }
-                Reminder(vehicleId = vehicleId, type = type, dueDateEpochDay = due)
+                Reminder(
+                    vehicleId = vehicleId,
+                    type = type,
+                    dueDateEpochDay = due,
+                    enabled = !(vehicleType == VehicleType.MOTOSIKLET && type in offForMotorcycle),
+                )
             }
     }
 }
@@ -133,8 +145,8 @@ interface ReminderDao {
 class ReminderRepository(private val dao: ReminderDao) {
     fun observe(vehicleId: Long): Flow<List<Reminder>> = dao.observe(vehicleId)
 
-    suspend fun ensureDefaults(vehicleId: Long) {
-        if (dao.count(vehicleId) == 0) dao.insertAll(Reminder.defaultsFor(vehicleId))
+    suspend fun ensureDefaults(vehicle: Vehicle) {
+        if (dao.count(vehicle.id) == 0) dao.insertAll(Reminder.defaultsFor(vehicle.id, vehicle.type))
     }
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)

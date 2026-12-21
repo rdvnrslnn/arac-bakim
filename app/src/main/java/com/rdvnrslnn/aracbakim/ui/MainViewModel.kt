@@ -46,7 +46,7 @@ class MainViewModel(
             if (state is MainUiState.Ready) {
                 maintenanceRepository.ensureDefaultParts(state.selected)
                 repository.ensureKmLog(state.selected)
-                reminderRepository.ensureDefaults(state.selected.id)
+                reminderRepository.ensureDefaults(state.selected)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 

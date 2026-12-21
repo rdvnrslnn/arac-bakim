@@ -1,11 +1,12 @@
 # Araç Bakım
 
-Araç bakım, yakıt ve tarih (muayene, sigorta, kasko, MTV) hatırlatıcı Android uygulaması.
+Otomobil ve motosiklet için bakım, yakıt ve tarih (muayene, sigorta, kasko, MTV) hatırlatıcı Android uygulaması.
 Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan gelecek.
 
 ## Şu an neler çalışıyor
 
-- İlk açılışta araç ekleme ekranı (marka, model, yıl, yakıt türü, güncel km, plaka)
+- İlk açılışta araç ekleme ekranı (araç türü: otomobil / motosiklet, marka, model, yıl, yakıt türü, güncel km, plaka)
+- Motosiklette motora özel hazır parça listesi (zincir, buji, valf ayarı, ön/arka lastik…); kasko ve mevsim lastiği tarihleri başta kapalı gelir
 - Özet ekranı: araç kartı, güncel km, km güncelleme
 - Birden çok araç ekleme ve üst çubuktan araç değiştirme
 - Aracı düzenleme ve silme
