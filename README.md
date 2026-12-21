@@ -14,7 +14,7 @@ Tamamen ücretsiz; gelir yalnızca ekranın altındaki küçük bir reklamdan ge
 - Parça değişim aralıklarını (km ve ay) düzenleme, parçayı takip dışı bırakma
 - Yakıt kaydı (tarih ve tutar), Yakıt sekmesinde bu ay / bu yıl toplamı ve aylara göre kayıtlar
 - Özet'te en yakın 2 bakım ve bu ayın gideri (yakıt + bakım)
-- Tarihler sekmesi: muayene, trafik sigortası, kasko, MTV (Ocak ve Temmuz) ve kış/yaz lastiği tarihleri, kalan gün, "Yenilendi" düğmesi ve TÜVTÜRK randevu bağlantısı
+- Tarihler sekmesi: muayene, trafik sigortası, kasko, MTV (Ocak ve Temmuz) ve kış/yaz lastiği tarihleri, kalan gün ve "Yenilendi" düğmesi
 - Bildirimler: tarihlerden 30, 7 ve 1 gün önce, son gün ve tarih geçince (her sabah kontrol edilir)
 - Ayarlar: haftalık ya da aylık "Güncel km'ni gir" hatırlatması, bildirim izni
 - Özet'te yaklaşan 3 tarih; muayene, sigorta ya da kasko tarihi girilmemişse "Tarihi gir" hatırlatması
