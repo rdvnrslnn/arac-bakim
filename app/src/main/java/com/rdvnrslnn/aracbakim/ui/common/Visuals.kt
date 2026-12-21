@@ -168,7 +168,7 @@ fun LinkText(text: String, modifier: Modifier = Modifier) {
     Text(
         "$text ›",
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.tertiary,
         modifier = modifier,
     )
 }
