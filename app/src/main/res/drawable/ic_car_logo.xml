@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesindeki önden görünen araba (tek renk, tint ile boyanır). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="424"
+    android:viewportHeight="424">
+    <group android:translateX="-300" android:translateY="-298">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M325 446 Q321 444 321 452 L321 460 Q322 468 332 470 L360 476 L366 458 Q362 446 352 445 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M699 446 Q703 444 703 452 L703 460 Q702 468 692 470 L664 476 L658 458 Q662 446 672 445 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M366 460 L400 390 Q410 372 432 371 Q512 364 592 371 Q614 372 624 390 L658 460 Q688 486 692 520 L692 594 Q692 606 684 614 L684 642 Q684 656 670 656 L642 656 Q628 656 628 642 L628 623 L396 623 L396 642 Q396 656 382 656 L354 656 Q340 656 340 642 L340 614 Q332 606 332 594 L332 520 Q336 486 366 460 Z M386 464 L413 400 Q418 392 430 391 Q512 385 594 391 Q606 392 611 400 L638 464 Q512 452 386 464 Z M355 512 Q355 504 364 505 L397 512 Q412 516 420 534 Q423 544 413 545 L370 542 Q356 540 355 528 Z M669 512 Q669 504 660 505 L627 512 Q612 516 604 534 Q601 544 611 545 L654 542 Q668 540 669 528 Z M444 518 L580 518 Q586 519 584 526 L576 548 Q573 555 562 555 L462 555 Q451 555 448 548 L440 526 Q438 519 444 518 Z M436 602 L444 588 Q447 584 454 584 L570 584 Q577 584 580 588 L588 602 Z" />
+    </group>
+</vector>

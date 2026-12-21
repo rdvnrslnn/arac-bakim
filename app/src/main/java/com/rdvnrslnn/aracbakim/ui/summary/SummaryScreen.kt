@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.rdvnrslnn.aracbakim.R
 import com.rdvnrslnn.aracbakim.ui.common.CountdownBadge
 import com.rdvnrslnn.aracbakim.ui.common.LinkText
 import com.rdvnrslnn.aracbakim.ui.common.PlateBadge
@@ -41,7 +42,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Payments
@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.PartStatus
@@ -154,10 +156,11 @@ private fun VehicleCard(vehicle: Vehicle, onEdit: () -> Unit, onKm: () -> Unit) 
             .background(brush),
     ) {
         Icon(
-            Icons.Filled.DirectionsCar,
+            painterResource(R.drawable.ic_car_logo),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.14f),
-            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = 22.dp).size(160.dp),
+            tint = Color.White,
+            // Saydamlık katman olarak verilir; aynalar gövdeyle üst üste binince koyu iz kalmasın.
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 22.dp).size(150.dp).alpha(0.14f),
         )
         Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
