@@ -20,6 +20,8 @@ import com.rdvnrslnn.aracbakim.ui.costs.CostsScreen
 import com.rdvnrslnn.aracbakim.ui.costs.CostsViewModel
 import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormScreen
+import com.rdvnrslnn.aracbakim.ui.km.KmHistoryScreen
+import com.rdvnrslnn.aracbakim.ui.km.KmHistoryViewModel
 import com.rdvnrslnn.aracbakim.ui.settings.SettingsScreen
 import com.rdvnrslnn.aracbakim.ui.settings.SettingsViewModel
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelFormViewModel
@@ -46,6 +48,8 @@ private object Routes {
     const val NEW_FUEL = "fuel/new/{$V}"
     const val COSTS = "costs/{$V}"
     fun costs(vehicleId: Long) = "costs/$vehicleId"
+    const val KM_HISTORY = "km/{$V}"
+    fun kmHistory(vehicleId: Long) = "km/$vehicleId"
     const val EDIT_FUEL = "fuel/edit/{$V}/{$R}"
     fun newFuel(vehicleId: Long) = "fuel/new/$vehicleId"
     fun editFuel(vehicleId: Long, recordId: Long) = "fuel/edit/$vehicleId/$recordId"
@@ -84,6 +88,7 @@ fun AracBakimNavHost(
                         onOpenFuelRecord = { recordId -> navController.navigate(Routes.editFuel(s.selected.id, recordId)) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onOpenCosts = { navController.navigate(Routes.costs(s.selected.id)) },
+                        onOpenKmHistory = { navController.navigate(Routes.kmHistory(s.selected.id)) },
                     )
                 }
                 composable(
@@ -94,6 +99,21 @@ fun AracBakimNavHost(
                     val costsVm: CostsViewModel = viewModel(factory = AppViewModelProvider.costs(vehicleId))
                     val costs by costsVm.uiState.collectAsStateWithLifecycle()
                     CostsScreen(state = costs, onSelectYear = costsVm::selectYear, onBack = { navController.popBackStack() })
+                }
+                composable(
+                    Routes.KM_HISTORY,
+                    arguments = listOf(navArgument(MaintenanceFormViewModel.ARG_VEHICLE_ID) { type = NavType.LongType }),
+                ) { entry ->
+                    val vehicleId = entry.arguments?.getLong(MaintenanceFormViewModel.ARG_VEHICLE_ID) ?: 0L
+                    val kmVm: KmHistoryViewModel = viewModel(factory = AppViewModelProvider.kmHistory(vehicleId))
+                    val history by kmVm.uiState.collectAsStateWithLifecycle()
+                    KmHistoryScreen(
+                        state = history,
+                        onOpenRecord = { recordId -> navController.navigate(Routes.editMaintenance(vehicleId, recordId)) },
+                        onEdit = kmVm::edit,
+                        onDelete = kmVm::delete,
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(Routes.SETTINGS) {
                     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)

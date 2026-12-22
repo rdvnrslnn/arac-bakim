@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelRecord
 import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
 import com.rdvnrslnn.aracbakim.ui.common.EmptyState
+import com.rdvnrslnn.aracbakim.ui.common.Figure
 import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
 import com.rdvnrslnn.aracbakim.ui.common.SectionDivider
 import com.rdvnrslnn.aracbakim.ui.common.formatDayMonth
@@ -98,14 +99,6 @@ private fun missingPer100Text(cost: KmCost?): String = when {
     cost == null || cost.km == 0 -> "100 km'de yakıta kaç lira gittiğini görmek için güncel km'ni ayda bir gir."
     cost.enoughKm -> "Son 3 ayda yakıt kaydı olmadığı için 100 km'lik tutar hesaplanamadı."
     else -> "100 km'de yakıta giden para ${formatKm(KmCost.MIN_KM)} yol yapınca hesaplanır. Şu an ${formatKm(cost.km)}."
-}
-
-@Composable
-private fun Figure(label: String, value: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge)
-    }
 }
 
 @Composable

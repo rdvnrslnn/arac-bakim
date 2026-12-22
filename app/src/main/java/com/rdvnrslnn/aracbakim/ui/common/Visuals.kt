@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -139,6 +140,15 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, i
             Spacer(Modifier.width(5.dp))
         }
         Text(text, style = MaterialTheme.typography.labelLarge, color = linkColor())
+    }
+}
+
+/** Küçük başlık ve altında büyük sayı. */
+@Composable
+fun Figure(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge)
     }
 }
 
