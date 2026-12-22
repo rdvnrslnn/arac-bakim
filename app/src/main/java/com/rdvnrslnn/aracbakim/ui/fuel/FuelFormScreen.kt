@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
+import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
 import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
 
@@ -101,7 +101,7 @@ fun FuelFormScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) { Text("Kaydet") }
+            MainActionButton("Kaydet", onClick = viewModel::save, modifier = Modifier.fillMaxWidth())
         }
     }
 

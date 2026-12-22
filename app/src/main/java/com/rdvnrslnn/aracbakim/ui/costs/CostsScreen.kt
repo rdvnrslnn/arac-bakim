@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,7 +40,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
+import com.rdvnrslnn.aracbakim.ui.common.SectionHeader
 import com.rdvnrslnn.aracbakim.ui.common.formatKm
+import com.rdvnrslnn.aracbakim.ui.summary.costParts
 import com.rdvnrslnn.aracbakim.ui.common.formatMoney
 import java.time.Month
 import java.time.format.TextStyle
@@ -74,19 +76,16 @@ fun CostsScreen(state: CostsUiState, onSelectYear: (Int) -> Unit, onBack: () -> 
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = ScreenPadding)
+                .padding(bottom = 24.dp),
         ) {
             YearSelector(stats.year, state.years, onSelectYear)
-            SummaryCard(stats)
-            KmCostCard(
-                listOf(
-                    "Son 3 ay" to state.lastThreeMonths,
-                    (if (state.isCurrentYear) "Bu yıl" else stats.year.toString()) to stats.kmCost,
-                    "Tüm zamanlar" to state.allTime,
-                ),
-            )
-            ChartCard(stats)
+            YearTotal(stats)
+            YearChart(stats)
+            SectionHeader("Km başına maliyet")
+            KmCostRow("Son 3 ay", state.lastThreeMonths)
+            KmCostRow(if (state.isCurrentYear) "Bu yıl" else stats.year.toString(), stats.kmCost)
+            KmCostRow("Tüm zamanlar", state.allTime, last = true)
             MonthList(stats)
         }
     }
@@ -108,138 +107,110 @@ private fun YearSelector(year: Int, years: List<Int>, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(stats: YearStats) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("${stats.year} toplam gider", style = MaterialTheme.typography.titleMedium)
-            Text(formatMoney(stats.total), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Yakıt ${formatMoney(stats.fuelTotal)} · Bakım ${formatMoney(stats.maintenanceTotal)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            StatRow("Aylık ortalama", formatMoney(stats.monthlyAverage))
+private fun YearTotal(stats: YearStats) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column {
+        Text("Yıl boyunca", style = MaterialTheme.typography.bodyMedium, color = muted)
+        Text(formatMoney(stats.total), style = MaterialTheme.typography.displaySmall)
+        if (stats.total > 0) {
+            Text(costParts(stats.fuelTotal, stats.maintenanceTotal), style = MaterialTheme.typography.bodyMedium, color = muted)
+            Text("Ayda ortalama ${formatMoney(stats.monthlyAverage)}", style = MaterialTheme.typography.bodyMedium, color = muted)
         }
     }
 }
 
 /**
- * Km başına maliyet ve 100 km'de yakıt parası; birkaç dönem yan yana.
+ * Km başına maliyet ve 100 km'de yakıt parası; birkaç dönem alt alta.
  * Kısa dönemde depo doluluğu sonucu oynattığı için az yol yapılan dönemde sayı yerine açıklama gösterilir.
  */
 @Composable
-private fun KmCostCard(periods: List<Pair<String, KmCost?>>) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Km başına maliyet", style = MaterialTheme.typography.titleMedium)
-            periods.forEachIndexed { i, (label, cost) ->
-                if (i > 0) HorizontalDivider()
-                KmCostRow(label, cost)
-            }
-            Text(
-                "Yakıt ve bakım giderleri, o dönemde yapılan yola bölünür. Depo doluluğu kısa dönemde " +
-                    "sonucu oynattığı için en az ${formatKm(KmCost.MIN_KM)} yol gerekir. " +
-                    "Yakıt zamlanınca, araç daha fazla yakmasa da 100 km'lik yakıt parası artar.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+private fun KmCostRow(label: String, cost: KmCost?, last: Boolean = false) {
+    val note = when {
+        cost == null -> "Güncel km'ni ara ara girersen hesaplanır."
+        !cost.enoughKm -> "${formatKm(cost.km)} yol yapıldı, en az ${formatKm(KmCost.MIN_KM)} gerekli."
+        else -> listOfNotNull(
+            "${formatKm(cost.km)} yol",
+            cost.fuelPer100Km?.let { "100 km'de ${formatMoney(it)} yakıt" },
+        ).joinToString(", ")
     }
+    LabeledRow(label, note, cost?.perKm?.let(::formatMoney) ?: "Yok", last)
 }
 
+/** Solda ad ve açıklama, sağda tutar; altında ince çizgi. */
 @Composable
-private fun KmCostRow(label: String, cost: KmCost?) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            val perKm = cost?.perKm
-            Text(
-                if (perKm != null) "${formatMoney(perKm)} / km" else "—",
-                fontWeight = FontWeight.SemiBold,
-            )
+private fun LabeledRow(label: String, note: String, value: String, last: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val note = when {
-            cost == null -> "Km bilgisi yok. Güncel km'ni ara ara gir."
-            !cost.enoughKm -> "${formatKm(cost.km)} yol yapıldı. Hesap için en az ${formatKm(KmCost.MIN_KM)} gerekli."
-            else -> buildString {
-                append("${formatKm(cost.km)} yol")
-                cost.fuelPer100Km?.let { append(" · Yakıt: 100 km'de ${formatMoney(it)}") }
-            }
-        }
-        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     }
-}
-
-@Composable
-private fun StatRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.Medium)
-    }
+    if (!last) HorizontalDivider()
 }
 
 /** 12 aylık yığılmış sütun grafiği: alt kısım yakıt, üst kısım bakım. */
 @Composable
-private fun ChartCard(stats: YearStats) {
+private fun YearChart(stats: YearStats) {
     val fuelColor = MaterialTheme.colorScheme.primary
     val maintColor = MaterialTheme.colorScheme.tertiary
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     val max = stats.months.maxOf { it.total }
     val description = "Aylık gider grafiği. " + stats.months.filter { it.total > 0 }
         .joinToString(". ") { "${monthName(it.month)} ${formatMoney(it.total)}" }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text("Aylara göre", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
-            if (max <= 0.0) {
+    Column(Modifier.padding(top = 18.dp)) {
+        if (max <= 0.0) {
+            Text(
+                "${stats.year} yılında henüz gider kaydı yok.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .semantics { contentDescription = description },
+        ) {
+            val slot = size.width / 12f
+            val barWidth = slot * 0.6f
+            val radius = CornerRadius(2.dp.toPx())
+            val gap = 2.dp.toPx()
+            stats.months.forEachIndexed { i, m ->
+                val left = i * slot + (slot - barWidth) / 2f
+                if (m.total <= 0.0) {
+                    drawRoundRect(emptyColor, Offset(left, size.height - 4f), Size(barWidth, 4f), radius)
+                    return@forEachIndexed
+                }
+                // İki renk arasında ince boşluk kalır.
+                val space = size.height - if (m.fuel > 0 && m.maintenance > 0) gap else 0f
+                val fuelH = (m.fuel / max * space).toFloat()
+                val maintH = (m.maintenance / max * space).toFloat()
+                val maintBottom = size.height - if (fuelH > 0f) fuelH + gap else 0f
+                drawRoundRect(fuelColor, Offset(left, size.height - fuelH), Size(barWidth, fuelH), radius)
+                if (maintH > 0f) {
+                    drawRoundRect(maintColor, Offset(left, maintBottom - maintH), Size(barWidth, maintH), radius)
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth()) {
+            (1..12).forEach { month ->
                 Text(
-                    "${stats.year} yılında henüz gider kaydı yok.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    monthName(month).take(1),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                return@Column
             }
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .semantics { contentDescription = description },
-            ) {
-                val slot = size.width / 12f
-                val barWidth = slot * 0.6f
-                val radius = CornerRadius(barWidth / 4f)
-                stats.months.forEachIndexed { i, m ->
-                    val left = i * slot + (slot - barWidth) / 2f
-                    if (m.total <= 0.0) {
-                        drawRoundRect(emptyColor, Offset(left, size.height - 4f), Size(barWidth, 4f), radius)
-                        return@forEachIndexed
-                    }
-                    val fuelH = (m.fuel / max * size.height).toFloat()
-                    val maintH = (m.maintenance / max * size.height).toFloat()
-                    drawRoundRect(fuelColor, Offset(left, size.height - fuelH), Size(barWidth, fuelH), radius)
-                    if (maintH > 0f) {
-                        drawRoundRect(maintColor, Offset(left, size.height - fuelH - maintH), Size(barWidth, maintH), radius)
-                    }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth()) {
-                (1..12).forEach { month ->
-                    Text(
-                        monthName(month).take(1),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Legend(fuelColor, "Yakıt")
-                Legend(maintColor, "Bakım")
-            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Legend(fuelColor, "Yakıt")
+            Legend(maintColor, "Bakım")
         }
     }
 }
@@ -258,21 +229,8 @@ private fun Legend(color: Color, label: String) {
 private fun MonthList(stats: YearStats) {
     val months = stats.months.filter { it.total > 0 }.reversed()
     if (months.isEmpty()) return
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            months.forEach { m ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(monthName(m.month), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "Yakıt ${formatMoney(m.fuel)} · Bakım ${formatMoney(m.maintenance)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(formatMoney(m.total), fontWeight = FontWeight.Medium)
-                }
-            }
-        }
+    SectionHeader("Aylar")
+    months.forEach { m ->
+        LabeledRow(monthName(m.month), costParts(m.fuel, m.maintenance), formatMoney(m.total), last = m == months.last())
     }
 }

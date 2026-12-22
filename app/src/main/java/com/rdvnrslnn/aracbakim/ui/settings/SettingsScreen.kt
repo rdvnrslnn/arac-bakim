@@ -4,6 +4,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import com.rdvnrslnn.aracbakim.data.AppearanceSettings
 import com.rdvnrslnn.aracbakim.data.ThemeMode
+import com.rdvnrslnn.aracbakim.ui.common.ButtonShape
 import com.rdvnrslnn.aracbakim.ui.theme.dynamicColorSupported
 import android.content.Context
 import android.content.Intent
@@ -244,10 +245,12 @@ private fun BackupSection(
         Button(
             onClick = { onDismissMessage(); exportLauncher.launch(backupFileName()) },
             enabled = !working,
+            shape = ButtonShape,
         ) { Text("Yedek al") }
         OutlinedButton(
             onClick = { onDismissMessage(); restoreLauncher.launch(arrayOf("*/*")) },
             enabled = !working,
+            shape = ButtonShape,
         ) { Text("Geri yükle") }
     }
     if (working) LinearProgressIndicator(Modifier.fillMaxWidth())

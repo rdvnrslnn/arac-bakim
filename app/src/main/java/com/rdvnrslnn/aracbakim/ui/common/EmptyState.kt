@@ -42,7 +42,7 @@ fun EmptyState(kind: EmptyKind, title: String, text: String, modifier: Modifier 
             drawCar(body, light, shadow)
             when (kind) {
                 EmptyKind.MAINTENANCE -> drawWrench(StatusColors.Soon)
-                EmptyKind.FUEL -> drawPump(StatusColors.Ok)
+                EmptyKind.FUEL -> drawPump(StatusColors.Soon)
             }
         }
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)

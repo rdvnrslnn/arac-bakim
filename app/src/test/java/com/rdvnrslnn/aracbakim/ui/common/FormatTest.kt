@@ -30,4 +30,12 @@ class FormatTest {
         assertEquals("12 ay kaldı", formatRemainingDays(365))
         assertEquals("2 ay geçti", formatRemainingDays(-60))
     }
+
+    @Test
+    fun formatMoney_showsKurusOnlyWhenNeeded() {
+        assertEquals("1.950 ₺", formatMoney(1950.0))
+        assertEquals("2.500,50 ₺", formatMoney(2500.5))
+        assertEquals("0 ₺", formatMoney(0.0))
+        assertEquals("3 ₺", formatMoney(2.999))
+    }
 }

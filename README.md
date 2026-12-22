@@ -14,7 +14,7 @@ Tamamen ücretsiz ve reklamsız.
 - Bakım sekmesi: her parça için "kaç km / kaç ay kaldı", renkli durum (yeşil, sarı, kırmızı) ve bakım geçmişi
 - Parça değişim aralıklarını (km ve ay) düzenleme, parçayı takip dışı bırakma
 - Yakıt kaydı (tarih ve tutar), Yakıt sekmesinde bu ay / bu yıl toplamı ve aylara göre kayıtlar
-- Özet'te en yakın 2 bakım ve bu ayın gideri (yakıt + bakım)
+- Özet'te en yakın 4 bakım ve bu ayın gideri (yakıt + bakım)
 - Tarihler sekmesi: muayene, trafik sigortası, kasko, MTV (Ocak ve Temmuz) ve kış/yaz lastiği tarihleri, kalan gün ve "Yenilendi" düğmesi
 - Bakım bildirimi: parça değişimi yaklaşınca bir kez, gecikince bir kez; aynı aracın parçaları tek bildirimde
 - Yanlış km koruması: çok büyük ya da eskisinden küçük km kaydedilmeden önce sorulur, düzeltilince km geçmişi de düzelir
@@ -23,11 +23,11 @@ Tamamen ücretsiz ve reklamsız.
 - Özet'te yaklaşan 3 tarih; muayene, sigorta ya da kasko tarihi girilmemişse "Tarihi gir" hatırlatması
 - Araç eklenince bir kez "Son yağ bakımı hangi km'deydi?" sorusu (bilinmiyorsa atlanabilir)
 - Her parça için "son değiştiği km ve tarih" girilebilir; kayıt olmadan da kalan km hesaplanır
-- Boş ekranlarda nereden başlanacağını gösteren ipuçları, mor + turuncu renk teması (açık ve koyu), simgeyle uyumlu
+- Boş ekranlarda nereden başlanacağını gösteren ipuçları, açık ve koyu tema
 - Giderler ekranı: aylara göre yakıt + bakım grafiği, yıllık toplam, aylık ortalama, yapılan yol ve km başına maliyet
 - Bakım kaydına fiş/fatura fotoğrafı (kamera ya da galeri)
 - Yedekleme: Ayarlar'dan tüm veriler ve fotoğraflar tek .zip dosyasına alınır, aynı yerden geri yüklenir
-- Görünüm: renkli araç kartı ve TR plaka, dolan bakım halkaları ve parça simgeleri, gün rozetleri, sayarak gelen rakamlar, boş ekran çizimleri
+- Görünüm: beyaz zemin, koyu mor ve turuncu; plaka ile araç değiştirme, sıradaki bakımları gösteren yol tabelası, kartsız düz listeler, Overpass yazı tipi (`licenses/Overpass-OFL.txt`)
 - Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve uygulama simgesi (mor zemin, turuncu yol halkası, saat, yakıt ve bakım rozetleri)
 - Km başına maliyet: son 3 ay, bu yıl ve tüm zamanlar için (yakıt + bakım ÷ yapılan yol); en az 1.500 km yol gerekir
 - Yakıt sekmesinde "Son 3 ay · 100 km'de yakıt" parası (litre ya da depo fullemek gerekmez)

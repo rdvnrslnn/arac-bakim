@@ -2,7 +2,11 @@ package com.rdvnrslnn.aracbakim.ui.dates
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import com.rdvnrslnn.aracbakim.ui.common.CountdownBadge
+import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
+import com.rdvnrslnn.aracbakim.ui.common.SecondaryButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.rdvnrslnn.aracbakim.ui.common.reminderIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,9 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.Reminder
 import com.rdvnrslnn.aracbakim.data.ReminderType
-import com.rdvnrslnn.aracbakim.notify.Notifications
 import com.rdvnrslnn.aracbakim.ui.common.DatePickerPopup
-import com.rdvnrslnn.aracbakim.ui.maintenance.ColorDot
 import java.time.LocalDate
 
 /** Tarihler sekmesi: muayene, sigorta, kasko, MTV ve lastik tarihleri. */
@@ -53,27 +54,30 @@ fun DatesScreen(
 ) {
     var picking by remember { mutableStateOf<Reminder?>(null) }
 
+    // En yakın tarih üstte; sonra tarihi girilmemişler, en altta kapalı olanlar.
+    val sorted = reminders.sortedWith(compareBy({ !it.enabled }, { it.daysLeft() ?: Long.MAX_VALUE }))
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
         if (!notificationsAllowed) {
             item { PermissionBanner(onAllowNotifications) }
         }
-        item {
-            Text(
-                "Bildirimler 30, 7 ve 1 gün önce, sabah saatlerinde gelir.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        items(reminders, key = { it.id }) { reminder ->
-            ReminderCard(
+        items(sorted, key = { it.id }) { reminder ->
+            ReminderRow(
                 reminder = reminder,
                 onPickDate = { picking = reminder },
                 onSetEnabled = { onSetEnabled(reminder, it) },
                 onRenew = { onRenew(reminder) },
+            )
+        }
+        item {
+            Text(
+                "Bildirim 30, 7 ve 1 gün kala, sabah saatlerinde gelir.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
             )
         }
     }
@@ -90,7 +94,10 @@ fun DatesScreen(
 
 @Composable
 private fun PermissionBanner(onAllow: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text("Bildirimler kapalı", style = MaterialTheme.typography.titleSmall)
             Text(
@@ -104,50 +111,69 @@ private fun PermissionBanner(onAllow: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReminderCard(
+private fun ReminderRow(
     reminder: Reminder,
     onPickDate: () -> Unit,
     onSetEnabled: (Boolean) -> Unit,
     onRenew: () -> Unit,
 ) {
     val daysLeft = reminder.daysLeft()
-    val color = if (reminder.enabled) reminderColor(daysLeft) else MaterialTheme.colorScheme.outline
-    val textColor = if (reminder.enabled) reminderTextColor(daysLeft) else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CountdownBadge(if (reminder.dueDateEpochDay == null && reminder.type != ReminderType.MTV) null else daysLeft, color, textColor = textColor)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(reminderIcon(reminder.type), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(reminder.type.label, style = MaterialTheme.typography.titleSmall)
+    val title = reminderTitle(reminder.type, reminder.nextDue())
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.padding(horizontal = ScreenPadding)) {
+        Row(Modifier.padding(top = 10.dp, bottom = 8.dp)) {
+            Icon(
+                reminderIcon(reminder.type),
+                contentDescription = null,
+                tint = if (reminder.enabled) MaterialTheme.colorScheme.primary else muted,
+                modifier = Modifier.padding(top = 2.dp).size(24.dp),
+            )
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (reminder.enabled) MaterialTheme.colorScheme.onSurface else muted,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                if (reminder.enabled) reminder.dateText() ?: "Tarih girilmedi" else "Hatırlatma kapalı",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = muted,
+                            )
+                            if (reminder.enabled && daysLeft != null) {
+                                Text(
+                                    daysText(daysLeft),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = daysColor(daysLeft),
+                                    fontWeight = if (daysLeft <= 30) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
                     }
-                    Text(
-                        reminder.dateLine(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                        fontWeight = FontWeight.Medium,
+                    Switch(
+                        checked = reminder.enabled,
+                        onCheckedChange = onSetEnabled,
+                        modifier = Modifier.semantics { contentDescription = "${reminder.type.label} hatırlatması" },
                     )
                 }
-                Switch(checked = reminder.enabled, onCheckedChange = onSetEnabled)
-            }
-            if (reminder.enabled && reminder.type != ReminderType.MTV) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    OutlinedButton(onClick = onPickDate) {
-                        Text(if (reminder.dueDateEpochDay == null) "Tarih gir" else "Tarihi değiştir")
-                    }
-                    val years = reminder.type.renewYears
-                    if (years != null && reminder.dueDateEpochDay != null) {
-                        OutlinedButton(onClick = onRenew) { Text("Yenilendi (+$years yıl)") }
+                if (reminder.enabled && reminder.type != ReminderType.MTV) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val years = reminder.type.renewYears
+                        if (years != null && reminder.dueDateEpochDay != null) {
+                            SecondaryButton("Yenilendi, $years yıl ekle", onRenew, compact = true)
+                        }
+                        SecondaryButton(
+                            if (reminder.dueDateEpochDay == null) "Tarih gir" else "Tarihi değiştir",
+                            onPickDate,
+                            compact = true,
+                        )
                     }
                 }
             }
         }
+        HorizontalDivider()
     }
 }

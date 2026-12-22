@@ -1,44 +1,28 @@
 package com.rdvnrslnn.aracbakim.ui.maintenance
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.PartState
 import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.ui.common.formatRemainingDays
 import com.rdvnrslnn.aracbakim.ui.common.formatRemainingKm
 import com.rdvnrslnn.aracbakim.ui.theme.StatusColors
 
+/** Çubuğun rengi. */
 @Composable
-fun PartState.color(): Color = when (this) {
-    PartState.OK -> StatusColors.Ok
+fun PartState.barColor(): Color = when (this) {
+    PartState.LATE -> StatusColors.late()
     PartState.SOON -> StatusColors.Soon
-    PartState.LATE -> StatusColors.Late
-    PartState.UNKNOWN -> MaterialTheme.colorScheme.outline
+    else -> MaterialTheme.colorScheme.primary
 }
 
-/** Durum yazısının rengi: kart üstünde okunacak kadar koyu (koyu temada açık). */
+/** Simge ve grup başlığının rengi. */
 @Composable
-fun PartState.textColor(): Color = when (this) {
-    PartState.OK -> StatusColors.okText()
+fun PartState.accentColor(): Color = when (this) {
+    PartState.LATE -> StatusColors.late()
     PartState.SOON -> StatusColors.soonText()
-    PartState.LATE -> StatusColors.lateText()
-    PartState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-/** Renkli durum noktası. */
-@Composable
-fun StatusDot(state: PartState, modifier: Modifier = Modifier) = ColorDot(state.color(), modifier)
-
-@Composable
-fun ColorDot(color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.size(12.dp).background(color, CircleShape))
+    else -> MaterialTheme.colorScheme.primary
 }
 
 /** "2.350 km kaldı · 5 ay kaldı" gibi durum metni. Geciken parçada yalnızca geçen km ya da süre yazılır. */
@@ -52,7 +36,7 @@ fun PartStatus.remainingText(): String = when {
 }
 
 /**
- * Halkanın ne kadar dolu olacağı: aralığın ne kadarı kullanıldı (0..1).
+ * Çubuğun ne kadar dolu olacağı: aralığın ne kadarı kullanıldı (0..1).
  * Km ve süreden hangisi daha çok dolmuşsa o. Kayıt ya da aralık yoksa null.
  */
 fun PartStatus.usedFraction(): Float? {

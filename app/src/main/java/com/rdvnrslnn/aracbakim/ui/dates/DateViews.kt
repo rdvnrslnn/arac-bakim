@@ -5,26 +5,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.rdvnrslnn.aracbakim.data.Reminder
 import com.rdvnrslnn.aracbakim.data.ReminderType
-import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.formatDayMonth
+import com.rdvnrslnn.aracbakim.ui.common.formatLongDate
 import com.rdvnrslnn.aracbakim.ui.theme.StatusColors
 import java.time.LocalDate
 
-/** Kalan güne göre renk: geçti kırmızı, 30 gün içinde sarı, daha uzak yeşil, tarih yoksa gri. */
+/** Kalan güne göre yazı rengi: geçti kırmızı, 30 gün içinde sarı, daha uzak gri. */
 @Composable
-fun reminderColor(daysLeft: Long?): Color = when {
-    daysLeft == null -> MaterialTheme.colorScheme.outline
-    daysLeft < 0 -> StatusColors.Late
-    daysLeft <= 30 -> StatusColors.Soon
-    else -> StatusColors.Ok
-}
-
-/** [reminderColor] ile aynı durumlar, yazı için okunaklı tonlarda. */
-@Composable
-fun reminderTextColor(daysLeft: Long?): Color = when {
-    daysLeft == null -> MaterialTheme.colorScheme.onSurfaceVariant
-    daysLeft < 0 -> StatusColors.lateText()
+fun daysColor(daysLeft: Long): Color = when {
+    daysLeft < 0 -> StatusColors.late()
     daysLeft <= 30 -> StatusColors.soonText()
-    else -> StatusColors.okText()
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /** "42 gün kaldı", "Bugün", "3 gün geçti". */
@@ -34,13 +25,17 @@ fun daysText(daysLeft: Long): String = when {
     else -> "${-daysLeft} gün geçti"
 }
 
-/** Tarih satırı: "27.12.2026 · 7 gün kaldı", MTV ve lastikler için ek açıklamayla. */
-fun Reminder.dateLine(today: LocalDate = LocalDate.now()): String {
-    val due = nextDue(today) ?: return "Tarih girilmedi"
-    val days = daysText(daysLeft(today)!!)
+/** Satır başlığı; MTV'de hangi taksit olduğu da yazar. */
+fun reminderTitle(type: ReminderType, due: LocalDate?): String = when {
+    type == ReminderType.MTV && due != null -> if (due.monthValue == 1) "MTV, ilk taksit" else "MTV, ikinci taksit"
+    else -> type.label
+}
+
+/** "19 Aralık 2026", lastiklerde "Her yıl 15 Nisan". Tarih yoksa null. */
+fun Reminder.dateText(today: LocalDate = LocalDate.now()): String? {
+    val due = nextDue(today) ?: return null
     return when (type) {
-        ReminderType.MTV -> "${formatDate(due)} (${if (due.monthValue == 1) "Ocak" else "Temmuz"} taksiti) · $days"
-        ReminderType.KIS_LASTIGI, ReminderType.YAZ_LASTIGI -> "Her yıl ${formatDate(due).substring(0, 5)} · $days"
-        else -> "${formatDate(due)} · $days"
+        ReminderType.KIS_LASTIGI, ReminderType.YAZ_LASTIGI -> "Her yıl ${formatDayMonth(due)}"
+        else -> formatLongDate(due)
     }
 }
