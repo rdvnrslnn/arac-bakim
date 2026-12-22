@@ -28,7 +28,7 @@ data class WidgetContent(
 
         /** Henüz araç eklenmemişse. */
         val NO_VEHICLE = WidgetContent(
-            title = "Araç Bakım",
+            title = "Bakımetre",
             plate = null,
             parts = emptyList(),
             date = null,

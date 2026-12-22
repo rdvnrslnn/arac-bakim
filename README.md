@@ -1,11 +1,12 @@
-# Araç Bakım
+# Bakımetre
 
 Otomobil ve motosiklet için bakım, yakıt ve tarih (muayene, sigorta, kasko, MTV) hatırlatıcı Android uygulaması.
 Tamamen ücretsiz ve reklamsız.
 
 ## Şu an neler çalışıyor
 
-- İlk açılışta araç ekleme ekranı (araç türü: otomobil / motosiklet, marka, model, yıl, yakıt türü, güncel km, plaka)
+- İlk açılışta "Bakımetre'ye hoş geldiniz" ekranı: araç ekle ya da yedeği geri yükle (araç yokken görünür)
+- Araç ekleme ekranı (araç türü: otomobil / motosiklet, marka, model, yıl, yakıt türü, güncel km, plaka)
 - Motosiklette motora özel hazır parça listesi (zincir, buji, valf ayarı, ön/arka lastik…); kasko ve mevsim lastiği tarihleri başta kapalı gelir
 - Özet ekranı: araç kartı, güncel km, km güncelleme
 - Birden çok araç ekleme ve üst çubuktan araç değiştirme
@@ -19,7 +20,7 @@ Tamamen ücretsiz ve reklamsız.
 - Bakım bildirimi: parça değişimi yaklaşınca bir kez, gecikince bir kez; aynı aracın parçaları tek bildirimde
 - Yanlış km koruması: çok büyük ya da eskisinden küçük km kaydedilmeden önce sorulur, düzeltilince km geçmişi de düzelir
 - Tarih bildirimleri: tarihlerden 30, 7 ve 1 gün önce, son gün ve tarih geçince (her sabah kontrol edilir)
-- Ayarlar: haftalık ya da aylık "Güncel km'ni gir" hatırlatması, bildirim izni
+- Ayarlar: haftalık ya da aylık "Güncel km'ni gir" hatırlatması, bildirim izni, en altta Hakkında (isim ve sürüm)
 - Özet'te yaklaşan 3 tarih; muayene, sigorta ya da kasko tarihi girilmemişse "Tarihi gir" hatırlatması
 - Araç eklenince bir kez "Son yağ bakımı hangi km'deydi?" sorusu (bilinmiyorsa atlanabilir)
 - Her parça için "son değiştiği km ve tarih" girilebilir; kayıt olmadan da kalan km hesaplanır
@@ -59,6 +60,7 @@ app/src/main/java/com/rdvnrslnn/aracbakim/
     ├── fuel/                Yakıt sekmesi ve yakıt formu
     ├── dates/               Tarihler sekmesi
     ├── settings/            Ayarlar ekranı
+    ├── welcome/             İlk açılıştaki karşılama ekranı
     ├── vehicle/             Araç ekleme / düzenleme ekranı
     ├── costs/               Giderler ekranı, yıllık özet ve km başına maliyet hesabı
     ├── common/              Km ve para biçimlendirme

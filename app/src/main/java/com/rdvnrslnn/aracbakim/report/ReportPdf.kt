@@ -103,7 +103,7 @@ object ReportPdf {
         }
 
         private fun endPage() {
-            val footer = "Araç Bakım uygulamasıyla oluşturuldu. Kayıtlar araç sahibi tarafından girilmiştir."
+            val footer = "Bakımetre uygulamasıyla oluşturuldu. Kayıtlar araç sahibi tarafından girilmiştir."
             canvas.drawLine(MARGIN, PAGE_H - MARGIN - 14f, PAGE_W - MARGIN, PAGE_H - MARGIN - 14f, linePaint())
             canvas.drawText(footer, MARGIN, PAGE_H - MARGIN, small)
             val num = "Sayfa $pageNo"

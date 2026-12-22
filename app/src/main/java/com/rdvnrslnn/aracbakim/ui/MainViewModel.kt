@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.ui
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
@@ -43,12 +44,19 @@ class MainViewModel(
             }
         }.onEach { state ->
             // Seçili aracın hazır parça ve tarih listesi yoksa ekle (yeni araç ya da eski sürümden gelen araç).
-            if (state is MainUiState.Ready) {
-                maintenanceRepository.ensureDefaultParts(state.selected)
-                repository.ensureKmLog(state.selected)
-                reminderRepository.ensureDefaults(state.selected)
-            }
+            if (state is MainUiState.Ready) prepare(state.selected)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+
+    private suspend fun prepare(vehicle: Vehicle) {
+        try {
+            maintenanceRepository.ensureDefaultParts(vehicle)
+            repository.ensureKmLog(vehicle)
+            reminderRepository.ensureDefaults(vehicle)
+        } catch (e: SQLiteConstraintException) {
+            // Araç tam bu sırada silindiyse ona kayıt eklenemez; liste birazdan yenilenir. Başka bir hataysa gizleme.
+            if (repository.get(vehicle.id) != null) throw e
+        }
+    }
 
     fun selectVehicle(id: Long) = repository.select(id)
 

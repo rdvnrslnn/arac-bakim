@@ -107,7 +107,7 @@ class BackupManager(
 
     companion object {
         const val DB_ENTRY = "arac_bakim.db"
-        private const val NOT_A_BACKUP = "Bu dosya bir Araç Bakım yedeği değil."
+        private const val NOT_A_BACKUP = "Bu dosya bir Bakımetre yedeği değil."
         private val PHOTO_NAME = Regex("[A-Za-z0-9_.-]+")
         private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 

@@ -1,9 +1,13 @@
 package com.rdvnrslnn.aracbakim.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +27,7 @@ import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormScreen
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
+import com.rdvnrslnn.aracbakim.ui.welcome.WelcomeScreen
 
 private object Routes {
     const val HOME = "home"
@@ -48,7 +53,7 @@ private object Routes {
 
 /**
  * Uygulamanın ekranlar arası geçiş haritası.
- * Hiç araç yoksa doğrudan araç ekleme ekranı açılır; araç eklenince ana ekrana geçilir.
+ * Hiç araç yoksa karşılama ekranı açılır; araç eklenince ana ekrana geçilir.
  */
 @Composable
 fun AracBakimNavHost(
@@ -59,8 +64,7 @@ fun AracBakimNavHost(
     when (val s = state) {
         MainUiState.Loading -> Box(Modifier.fillMaxSize())
 
-        // İlk açılış: araç eklenince veritabanı değişir ve bu ekran kendiliğinden Ready'ye geçer.
-        MainUiState.NoVehicle -> VehicleFormScreen(onDone = {}, isFirstVehicle = true)
+        MainUiState.NoVehicle -> FirstVehicle()
 
         is MainUiState.Ready -> {
             val navController = rememberNavController()
@@ -154,5 +158,26 @@ fun AracBakimNavHost(
                 }
             }
         }
+    }
+}
+
+/** Henüz araç yokken: önce karşılama ekranı, "Araç ekle" denince form. */
+@Composable
+private fun FirstVehicle() {
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    if (showForm) {
+        BackHandler { showForm = false }
+        // Araç eklenince veritabanı değişir ve ana ekran kendiliğinden açılır; onDone'da yapacak iş yok.
+        VehicleFormScreen(onDone = {}, isFirstVehicle = true, onBack = { showForm = false })
+    } else {
+        val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+        val backupState by settingsVm.backupState.collectAsStateWithLifecycle()
+        WelcomeScreen(
+            backupState = backupState,
+            onAddVehicle = { settingsVm.dismissMessage(); showForm = true },
+            onPickRestore = settingsVm::prepareRestore,
+            onConfirmRestore = settingsVm::confirmRestore,
+            onCancelRestore = settingsVm::cancelRestore,
+        )
     }
 }
