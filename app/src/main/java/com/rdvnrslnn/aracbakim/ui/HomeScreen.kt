@@ -1,33 +1,39 @@
 package com.rdvnrslnn.aracbakim.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,32 +41,42 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.AracBakimApp
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
-import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
+import com.rdvnrslnn.aracbakim.ui.common.ButtonShape
+import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
+import com.rdvnrslnn.aracbakim.ui.common.PlateBadge
+import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
+import com.rdvnrslnn.aracbakim.ui.common.SecondaryButton
+import com.rdvnrslnn.aracbakim.ui.common.formatPlate
 import com.rdvnrslnn.aracbakim.ui.common.rememberNotificationPermission
+import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.dates.DatesScreen
 import com.rdvnrslnn.aracbakim.ui.dates.DatesViewModel
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelScreen
-import com.rdvnrslnn.aracbakim.ui.maintenance.ReportDialog
 import com.rdvnrslnn.aracbakim.ui.fuel.FuelViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceScreen
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.PartIntervalDialog
 import com.rdvnrslnn.aracbakim.ui.maintenance.QuickStartDialog
+import com.rdvnrslnn.aracbakim.ui.maintenance.ReportDialog
 import com.rdvnrslnn.aracbakim.ui.summary.SummaryScreen
+import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     SUMMARY("Özet", Icons.Filled.Home),
@@ -143,25 +159,21 @@ fun HomeScreen(
             )
         },
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
-                    )
+            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                val buttons = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp)
+                when (tab) {
+                    Tab.SUMMARY -> Row(buttons, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SecondaryButton("Yakıt ekle", onAddFuel, Modifier.weight(1f), Icons.Filled.LocalGasStation)
+                        SecondaryButton("Bakım ekle", onAddMaintenance, Modifier.weight(1f), Icons.Filled.Build)
+                    }
+                    Tab.MAINTENANCE -> MainActionButton("Bakım ekle", onAddMaintenance, buttons)
+                    Tab.FUEL -> MainActionButton("Yakıt ekle", onAddFuel, buttons)
+                    Tab.DATES -> Unit
                 }
+                BottomTabs(tab, onSelect = { tab = it })
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            when (tab) {
-                Tab.MAINTENANCE -> AddButton("Bakım ekle", onAddMaintenance)
-                Tab.FUEL -> AddButton("Yakıt ekle", onAddFuel)
-                else -> Unit
-            }
-        },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (tab) {
@@ -170,14 +182,11 @@ fun HomeScreen(
                 onEditVehicle = onEditVehicle,
                 onUpdateKm = onUpdateKm,
                 modifier = modifier,
-                upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(3),
+                upcomingParts = maintenance.tracked.filter { it.lastChange != null }.take(4),
                 fuelMonthCost = fuel.monthTotal,
                 maintenanceMonthCost = maintenanceMonthCost,
                 onOpenMaintenance = { tab = Tab.MAINTENANCE },
-                onAddMaintenance = onAddMaintenance,
-                onOpenFuel = { tab = Tab.FUEL },
                 onOpenCosts = onOpenCosts,
-                onAddFuel = onAddFuel,
                 upcomingDates = upcomingDates,
                 onOpenDates = { tab = Tab.DATES },
             )
@@ -232,7 +241,37 @@ fun HomeScreen(
     }
 }
 
-/** Üst çubuktaki araç adı. Dokununca diğer araçlar ve "Araç ekle" çıkar. */
+/** Alt menü. Seçili sekmenin üstünde kalın çizgi vardır. */
+@Composable
+private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth().selectableGroup().navigationBarsPadding()) {
+        Tab.entries.forEach { t ->
+            val active = t == selected
+            val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                Modifier
+                    .weight(1f)
+                    .selectable(selected = active, onClick = { onSelect(t) }, role = Role.Tab)
+                    .heightIn(min = 62.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(4.dp).background(if (active) color else Color.Transparent))
+                Spacer(Modifier.height(6.dp))
+                Icon(t.icon, contentDescription = null, tint = color)
+                Text(
+                    t.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = color,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Üst çubuktaki plaka (plaka yoksa araç adı). Dokununca diğer araçlar ve "Araç ekle" çıkar. */
 @Composable
 private fun VehicleSwitcher(
     vehicles: List<Vehicle>,
@@ -241,16 +280,44 @@ private fun VehicleSwitcher(
     onAdd: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) {
-        Text(selected.displayName, style = MaterialTheme.typography.titleLarge)
-        Icon(Icons.Filled.ArrowDropDown, contentDescription = "Araç seç")
+    Row(
+        Modifier
+            .clip(ButtonShape)
+            .clickable(onClick = { open = true }, role = Role.Button, onClickLabel = "Araç seç")
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val plate = selected.plate?.takeIf { it.isNotBlank() }
+        if (plate != null) {
+            PlateBadge(plate)
+        } else {
+            Text(
+                selected.displayName,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        Icon(Icons.Filled.ExpandMore, contentDescription = "Araç seç", modifier = Modifier.padding(start = 4.dp))
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         vehicles.forEach { v ->
             DropdownMenuItem(
-                text = { Text(v.displayName) },
+                text = {
+                    Column {
+                        Text(v.displayName)
+                        v.plate?.takeIf { it.isNotBlank() }?.let {
+                            Text(
+                                formatPlate(it),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
                 leadingIcon = { Icon(vehicleTypeIcon(v.type), contentDescription = null) },
-                trailingIcon = { if (v.id == selected.id) Icon(Icons.Filled.Check, contentDescription = null) },
+                trailingIcon = { if (v.id == selected.id) Icon(Icons.Filled.Check, contentDescription = "Seçili") },
                 onClick = { onSelect(v.id); open = false },
             )
         }
@@ -261,15 +328,4 @@ private fun VehicleSwitcher(
             onClick = { open = false; onAdd() },
         )
     }
-}
-
-@Composable
-private fun AddButton(text: String, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        containerColor = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-        text = { Text(text) },
-    )
 }

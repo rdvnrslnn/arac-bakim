@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.VehicleType
+import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
 import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
 import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
@@ -220,9 +220,7 @@ private fun VehicleFormContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-            Text("Kaydet")
-        }
+        MainActionButton("Kaydet", onClick = onSave, modifier = Modifier.fillMaxWidth())
     }
 }
 

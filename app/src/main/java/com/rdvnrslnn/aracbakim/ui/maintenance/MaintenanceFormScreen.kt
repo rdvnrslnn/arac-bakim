@@ -20,9 +20,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
+import com.rdvnrslnn.aracbakim.ui.common.ButtonShape
+import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
 import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
 import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
@@ -182,6 +184,12 @@ private fun MaintenanceFormContent(
                     selected = selected,
                     onClick = { onTogglePart(part.id) },
                     label = { Text(part.name) },
+                    shape = ButtonShape,
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                    ),
                     leadingIcon = if (selected) {
                         { Icon(Icons.Filled.Check, contentDescription = null) }
                     } else {
@@ -241,7 +249,7 @@ private fun MaintenanceFormContent(
 
         photoSection()
 
-        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Kaydet") }
+        MainActionButton("Kaydet", onClick = onSave, modifier = Modifier.fillMaxWidth())
     }
 
     if (showDatePicker) {

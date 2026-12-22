@@ -12,11 +12,15 @@ private val turkish = Locale.forLanguageTag("tr-TR")
 /** 125000 -> "125.000 km" */
 fun formatKm(km: Int): String = NumberFormat.getIntegerInstance(turkish).format(km) + " km"
 
-/** 1250.5 -> "1.250,50 ₺" */
-fun formatMoney(amount: Double): String =
-    NumberFormat.getCurrencyInstance(turkish).apply {
-        currency = java.util.Currency.getInstance("TRY")
-    }.format(amount)
+/** 1950.0 -> "1.950 ₺", 1250.5 -> "1.250,50 ₺": kuruş yalnızca varsa yazılır. */
+fun formatMoney(amount: Double): String {
+    val hasKurus = kotlin.math.round(amount * 100) % 100 != 0.0
+    val digits = if (hasKurus) 2 else 0
+    return NumberFormat.getNumberInstance(turkish).apply {
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+    }.format(amount) + " ₺"
+}
 
 private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
@@ -88,8 +92,23 @@ fun parseMoney(text: String): Double? {
 fun moneyToInput(amount: Double): String =
     if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString().replace('.', ',')
 
+private val longDateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", turkish)
+private val dayMonthFormat = DateTimeFormatter.ofPattern("d MMMM", turkish)
+
+/** 2026-12-08 -> "8 Aralık 2026" */
+fun formatLongDate(date: LocalDate): String = date.format(longDateFormat)
+
+fun formatLongDate(epochDay: Long): String = formatLongDate(LocalDate.ofEpochDay(epochDay))
+
+/** 2026-12-08 -> "8 Aralık" */
+fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormat)
+
 private val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", turkish)
 
 /** 2026-12 -> "Aralık 2026" */
 fun formatMonth(month: YearMonth): String =
     month.format(monthFormat).replaceFirstChar { it.titlecase(turkish) }
+
+/** Bu yılın ayı için "Aralık", eski yıllar için "Aralık 2025". */
+fun formatMonthShort(month: YearMonth, thisYear: Int = LocalDate.now().year): String =
+    if (month.year == thisYear) formatMonth(month).substringBefore(' ') else formatMonth(month)

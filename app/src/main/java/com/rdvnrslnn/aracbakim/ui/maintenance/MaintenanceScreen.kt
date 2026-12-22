@@ -1,31 +1,30 @@
 package com.rdvnrslnn.aracbakim.ui.maintenance
 
-import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
-import com.rdvnrslnn.aracbakim.ui.common.EmptyState
-import com.rdvnrslnn.aracbakim.ui.common.StatusRing
-import com.rdvnrslnn.aracbakim.ui.common.partIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,16 +32,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.Part
+import com.rdvnrslnn.aracbakim.data.PartState
 import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.data.RecordWithPartNames
-import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
+import com.rdvnrslnn.aracbakim.ui.common.EmptyState
+import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
+import com.rdvnrslnn.aracbakim.ui.common.SectionHeader
+import com.rdvnrslnn.aracbakim.ui.common.TextLink
 import com.rdvnrslnn.aracbakim.ui.common.formatKm
+import com.rdvnrslnn.aracbakim.ui.common.formatLongDate
 import com.rdvnrslnn.aracbakim.ui.common.formatMoney
+import com.rdvnrslnn.aracbakim.ui.common.partIcon
+import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
+import com.rdvnrslnn.aracbakim.ui.theme.linkColor
 
-/** Bakım sekmesi: üstte parça durumları, altta bakım geçmişi. */
+/** Bakım sekmesi: aciliyetine göre gruplanmış parçalar, altta geçmiş kayıtlar. */
 @Composable
 fun MaintenanceScreen(
     state: MaintenanceUiState,
@@ -52,28 +62,28 @@ fun MaintenanceScreen(
     onExportReport: () -> Unit = {},
 ) {
     var showUntracked by remember { mutableStateOf(false) }
+    val groups = state.tracked.groupBy { it.state }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        // Alttaki "Bakım ekle" düğmesi son satırı kapatmasın diye boşluk.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         if (state.noPartInfo) {
-            item { StartHintCard() }
+            item { StartHint() }
         }
-        item { SectionTitle("Parça durumu", "Son değişimi ya da aralığı girmek için parçaya dokun.") }
-        items(state.tracked, key = { "p${it.part.id}" }) { status ->
-            PartStatusRow(status, onClick = { onEditPart(status.part) })
+        // Parçalar aciliyet sırasıyla gelir; gruplar da aynı sırada.
+        PartState.entries.sortedBy(::groupOrder).forEach { group ->
+            val parts = groups[group].orEmpty()
+            if (parts.isEmpty()) return@forEach
+            item(key = "g$group") { GroupTitle(group) }
+            items(parts, key = { "p${it.part.id}" }) { status ->
+                PartRow(status, onClick = { onEditPart(status.part) })
+            }
         }
         if (state.untracked.isNotEmpty()) {
             item {
-                TextButton(onClick = { showUntracked = !showUntracked }) {
-                    Text(
-                        if (showUntracked) "Takip dışı parçaları gizle"
-                        else "Takip dışı parçalar (${state.untracked.size})",
-                    )
-                }
+                TextLink(
+                    if (showUntracked) "Takip dışı parçaları gizle" else "Takip dışı parçalar (${state.untracked.size})",
+                    onClick = { showUntracked = !showUntracked },
+                    modifier = Modifier.padding(start = ScreenPadding - 8.dp),
+                )
             }
             if (showUntracked) {
                 items(state.untracked, key = { "u${it.id}" }) { part ->
@@ -83,14 +93,9 @@ fun MaintenanceScreen(
         }
 
         item {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { SectionTitle("Bakım geçmişi", null) }
-                if (state.records.isNotEmpty()) {
-                    TextButton(onClick = onExportReport) {
-                        Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("PDF rapor")
-                    }
+            Column(Modifier.padding(horizontal = ScreenPadding)) {
+                SectionHeader("Geçmiş") {
+                    if (state.records.isNotEmpty()) TextLink("PDF rapor", onExportReport, icon = Icons.Filled.PictureAsPdf)
                 }
             }
         }
@@ -99,7 +104,7 @@ fun MaintenanceScreen(
                 EmptyState(
                     EmptyKind.MAINTENANCE,
                     "Henüz bakım kaydı yok",
-                    "Aşağıdaki \"Bakım ekle\" düğmesiyle ilk kaydını gir; parçaların kaç km kaldığı buna göre hesaplanır.",
+                    "Bakım ekle'ye dokunup ilk kaydını gir; kalan km'ler buna göre hesaplanır.",
                 )
             }
         }
@@ -109,55 +114,88 @@ fun MaintenanceScreen(
     }
 }
 
-/** Yeni kullanıcıya ne yapacağını anlatan kart. */
+private fun groupOrder(state: PartState): Int = when (state) {
+    PartState.LATE -> 0
+    PartState.SOON -> 1
+    PartState.OK -> 2
+    PartState.UNKNOWN -> 3
+}
+
+/** Yeni kullanıcıya ne yapacağını anlatan yazı. */
 @Composable
-private fun StartHintCard() {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        modifier = Modifier.fillMaxWidth(),
+private fun StartHint() {
+    Column(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)) {
+        Text("Nereden başlamalı?", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Bildiğin parçalara dokunup son değiştiği km'yi yaz. Eski bakımları tek tek girmen gerekmez.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun GroupTitle(state: PartState) {
+    Text(
+        when (state) {
+            PartState.LATE -> "Gecikti"
+            PartState.SOON -> "Yaklaşıyor"
+            PartState.OK -> "Daha var"
+            PartState.UNKNOWN -> "Bilgi girilmemiş"
+        },
+        style = MaterialTheme.typography.titleSmall,
+        color = when (state) {
+            PartState.LATE, PartState.SOON -> state.accentColor()
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 14.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun PartRow(status: PartStatus, onClick: () -> Unit) {
+    val last = status.lastChange
+    val unknown = status.state == PartState.UNKNOWN
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ScreenPadding, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text("Nereden başlamalı?", style = MaterialTheme.typography.titleSmall)
+        Icon(
+            partIcon(status.part.name),
+            contentDescription = null,
+            tint = status.state.accentColor(),
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Row {
+                Text(status.part.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                when {
+                    !unknown -> Text(status.shortRemainingText(), style = MaterialTheme.typography.titleMedium)
+                    last == null -> Text("Son değişimi gir", style = MaterialTheme.typography.labelLarge, color = linkColor())
+                    else -> Text("Aralığı gir", style = MaterialTheme.typography.labelLarge, color = linkColor())
+                }
+            }
             Text(
-                "Geçmiş bakımları tek tek girmen gerekmez. Aşağıdaki parçalara dokunup son değiştiği km'yi yaz; " +
-                    "kalan km hemen hesaplanır. Bundan sonraki bakımları \"Bakım ekle\" ile girersin.",
-                style = MaterialTheme.typography.bodyMedium,
+                if (last != null) "Son: ${formatKm(last.km)}, ${formatLongDate(last.dateEpochDay)}" else intervalText(status.part),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(title: String, subtitle: String?) {
-    Column {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        subtitle?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun PartStatusRow(status: PartStatus, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusRing(status.usedFraction(), status.state.color(), partIcon(status.part.name), size = 48.dp, strokeWidth = 5.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(status.part.name, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    status.remainingText(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = status.state.textColor(),
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    intervalText(status.part) + (status.lastChange?.let {
-                        " · Son: ${formatKm(it.km)}, ${formatDate(it.dateEpochDay)}"
-                    } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            status.usedFraction()?.let { used ->
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Box(Modifier.fillMaxWidth(used).fillMaxHeight().background(status.state.barColor()))
+                }
             }
         }
     }
@@ -166,38 +204,51 @@ private fun PartStatusRow(status: PartStatus, onClick: () -> Unit) {
 @Composable
 private fun UntrackedRow(part: Part, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = ScreenPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(part.name, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Takip edilmiyor", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        Text(
+            "Takip edilmiyor",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
 private fun RecordRow(record: RecordWithPartNames, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    val hasPhoto = record.photoFile != null
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ScreenPadding, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (hasPhoto) Icons.Filled.Receipt else Icons.Filled.Build,
+            contentDescription = if (hasPhoto) "Fiş fotoğrafı var" else null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
             Row {
                 Text(
-                    "${formatDate(record.dateEpochDay)} · ${formatKm(record.km)}",
-                    style = MaterialTheme.typography.titleSmall,
+                    formatLongDate(record.dateEpochDay),
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                if (record.photoFile != null) {
-                    Icon(
-                        Icons.Filled.Receipt,
-                        contentDescription = "Fiş fotoğrafı var",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 6.dp).size(18.dp),
-                    )
-                }
-                record.cost?.let { Text(formatMoney(it), style = MaterialTheme.typography.titleSmall) }
+                record.cost?.let { Text(formatMoney(it), style = MaterialTheme.typography.titleMedium) }
             }
             Text(
-                record.partNames ?: "Parça seçilmedi",
-                style = MaterialTheme.typography.bodyMedium,
+                "${formatKm(record.km)}, ${record.partNames ?: "parça seçilmedi"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val extra = listOfNotNull(record.serviceName, record.note).joinToString(" · ")
+            val extra = listOfNotNull(record.serviceName, record.note).joinToString(", ")
             if (extra.isNotEmpty()) {
                 Text(extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -207,8 +258,8 @@ private fun RecordRow(record: RecordWithPartNames, onClick: () -> Unit) {
 
 private fun intervalText(part: Part): String = when {
     part.intervalKm != null && part.intervalMonths != null ->
-        "Her ${formatKm(part.intervalKm)} / ${part.intervalMonths} ay"
+        "Her ${formatKm(part.intervalKm)} ya da ${part.intervalMonths} ay"
     part.intervalKm != null -> "Her ${formatKm(part.intervalKm)}"
     part.intervalMonths != null -> "Her ${part.intervalMonths} ay"
-    else -> "Aralık yok"
+    else -> "Değişim aralığı yok"
 }

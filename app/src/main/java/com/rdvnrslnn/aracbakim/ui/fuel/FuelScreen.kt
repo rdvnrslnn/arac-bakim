@@ -1,132 +1,110 @@
 package com.rdvnrslnn.aracbakim.ui.fuel
 
-import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
-import com.rdvnrslnn.aracbakim.ui.common.EmptyState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.Icon
-import androidx.compose.ui.Alignment
-import com.rdvnrslnn.aracbakim.ui.costs.KmCost
-import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rdvnrslnn.aracbakim.data.FuelRecord
-import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.EmptyKind
+import com.rdvnrslnn.aracbakim.ui.common.EmptyState
+import com.rdvnrslnn.aracbakim.ui.common.ScreenPadding
+import com.rdvnrslnn.aracbakim.ui.common.SectionDivider
+import com.rdvnrslnn.aracbakim.ui.common.formatDayMonth
+import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import com.rdvnrslnn.aracbakim.ui.common.formatMoney
 import com.rdvnrslnn.aracbakim.ui.common.formatMonth
+import com.rdvnrslnn.aracbakim.ui.common.formatMonthShort
+import com.rdvnrslnn.aracbakim.ui.costs.KmCost
 import java.time.LocalDate
+import java.time.YearMonth
 
-/** Yakıt sekmesi: üstte bu ay ve bu yıl toplamı, altta aylara göre kayıtlar. */
+/** Yakıt sekmesi: üstte bu ayın ve yılın toplamı, altta aylara göre kayıtlar. */
 @Composable
 fun FuelScreen(
     state: FuelUiState,
     onOpenRecord: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TotalCard("Bu ay", state.monthTotal, Modifier.weight(1f))
-                TotalCard("${LocalDate.now().year} yılı", state.yearTotal, Modifier.weight(1f))
-            }
-        }
-        if (state.months.isNotEmpty()) {
-            item { Per100KmCard(state.lastThreeMonths) }
-        }
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item { Totals(state) }
         if (state.months.isEmpty() && !state.loading) {
             item {
                 EmptyState(
                     EmptyKind.FUEL,
                     "Henüz yakıt kaydı yok",
-                    "Aşağıdaki \"Yakıt ekle\" düğmesiyle her yakıt aldığında tutarı gir; aylık ve yıllık giderin burada toplanır.",
+                    "Her yakıt aldığında tutarı gir; aylık ve yıllık giderin burada toplanır.",
                 )
             }
         }
         state.months.forEach { month ->
             item(key = "m${month.month}") {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Text(formatMonth(month.month), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = 16.dp, bottom = 2.dp)) {
+                    Text(formatMonthShort(month.month), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Text(formatMoney(month.total), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            item(key = "c${month.month}") {
-                Card(Modifier.fillMaxWidth()) {
-                    month.records.forEachIndexed { i, record ->
-                        if (i > 0) HorizontalDivider()
-                        FuelRow(record, onClick = { onOpenRecord(record.id) })
-                    }
-                }
+            month.records.forEach { record ->
+                item(key = "f${record.id}") { FuelRow(record, onClick = { onOpenRecord(record.id) }) }
             }
         }
     }
 }
 
 @Composable
-private fun TotalCard(title: String, amount: Double, modifier: Modifier) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
-            Text(formatMoney(amount), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+private fun Totals(state: FuelUiState) {
+    Column(Modifier.padding(horizontal = ScreenPadding)) {
+        Text(
+            "${formatMonth(YearMonth.now()).substringBefore(' ')} ayında yakıta",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(formatMoney(state.monthTotal), style = MaterialTheme.typography.displaySmall)
+        SectionDivider(Modifier.padding(top = 10.dp))
+        Row(Modifier.padding(vertical = 10.dp)) {
+            Figure("${LocalDate.now().year} yılı", formatMoney(state.yearTotal), Modifier.weight(1f))
+            val per100 = state.lastThreeMonths?.fuelPer100Km
+            if (state.months.isNotEmpty() && per100 != null) {
+                Figure("100 km'de, son 3 ay", formatMoney(per100), Modifier.weight(1f))
+            }
         }
+        if (state.months.isNotEmpty() && state.lastThreeMonths?.fuelPer100Km == null) {
+            Text(
+                missingPer100Text(state.lastThreeMonths),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
+        SectionDivider()
     }
 }
 
-/** Son 3 ayda 100 km'de yakıta giden para; az yol yapıldıysa nasıl hesaplanacağını anlatır. */
+/** 100 km'de yakıt parası henüz hesaplanamıyorsa ne gerektiği. */
+private fun missingPer100Text(cost: KmCost?): String = when {
+    cost == null || cost.km == 0 -> "100 km'de yakıta kaç lira gittiğini görmek için güncel km'ni ayda bir gir."
+    cost.enoughKm -> "Son 3 ayda yakıt kaydı olmadığı için 100 km'lik tutar hesaplanamadı."
+    else -> "100 km'de yakıta giden para ${formatKm(KmCost.MIN_KM)} yol yapınca hesaplanır. Şu an ${formatKm(cost.km)}."
+}
+
 @Composable
-private fun Per100KmCard(cost: KmCost?) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Son 3 ay · 100 km'de yakıt", style = MaterialTheme.typography.labelLarge)
-                val value = cost?.fuelPer100Km
-                if (value != null) {
-                    Text(formatMoney(value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        "${formatKm(cost.km)} yol üzerinden hesaplandı.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Text(
-                        if (cost == null || cost.km == 0) {
-                            "Hesaplamak için güncel km'ni ara ara gir (ayda bir yeterli)."
-                        } else {
-                            "Şimdiye kadar ${formatKm(cost.km)} yol. ${formatKm(KmCost.MIN_KM)} olunca hesaplanır."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+private fun Figure(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -136,9 +114,12 @@ private fun FuelRow(record: FuelRecord, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = ScreenPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(formatDate(record.dateEpochDay), modifier = Modifier.weight(1f))
-        Text(formatMoney(record.amount), fontWeight = FontWeight.Medium)
+        Text(formatDayMonth(LocalDate.ofEpochDay(record.dateEpochDay)), modifier = Modifier.weight(1f))
+        Text(formatMoney(record.amount), fontWeight = FontWeight.SemiBold)
     }
+    HorizontalDivider(Modifier.padding(horizontal = ScreenPadding))
 }
