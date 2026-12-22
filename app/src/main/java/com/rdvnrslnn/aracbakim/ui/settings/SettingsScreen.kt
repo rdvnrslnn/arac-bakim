@@ -4,13 +4,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import com.rdvnrslnn.aracbakim.data.AppearanceSettings
 import com.rdvnrslnn.aracbakim.data.ThemeMode
+import com.rdvnrslnn.aracbakim.R
+import com.rdvnrslnn.aracbakim.ui.common.AppLogo
 import com.rdvnrslnn.aracbakim.ui.common.ButtonShape
 import com.rdvnrslnn.aracbakim.ui.theme.dynamicColorSupported
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +23,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -50,9 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.rdvnrslnn.aracbakim.data.BackupInfo
 import com.rdvnrslnn.aracbakim.data.KmReminderFrequency
 import com.rdvnrslnn.aracbakim.data.KmReminderSettings
 import java.time.DayOfWeek
@@ -65,7 +66,7 @@ private val turkish = Locale.forLanguageTag("tr-TR")
 fun DayOfWeek.turkishName(): String =
     getDisplayName(TextStyle.FULL, turkish).replaceFirstChar { it.titlecase(turkish) }
 
-/** Ayarlar: bildirim izni, km hatırlatmasının sıklığı ve yedekleme. */
+/** Ayarlar: görünüm, bildirim izni, km hatırlatmasının sıklığı, yedekleme ve hakkında. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -163,14 +164,14 @@ fun SettingsScreen(
                 onPickRestore = onPickRestore,
                 onDismissMessage = onDismissMessage,
             )
+
+            HorizontalDivider()
+
+            AboutSection()
         }
     }
 
-    when (backupState) {
-        is BackupUiState.ConfirmRestore -> RestoreConfirmDialog(backupState.info, onConfirmRestore, onCancelRestore)
-        BackupUiState.Restored -> RestartDialog()
-        else -> Unit
-    }
+    RestoreDialogs(backupState, onConfirm = onConfirmRestore, onCancel = onCancelRestore)
 }
 
 /** Açık/koyu tema ve (Android 12+) duvar kâğıdı renkleri. */
@@ -229,9 +230,7 @@ private fun BackupSection(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(onExport) }
-    val restoreLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let(onPickRestore) }
+    val pickBackup = rememberBackupPicker(onPickRestore)
     val working = state == BackupUiState.Working
 
     Text("Yedekleme", style = MaterialTheme.typography.titleMedium)
@@ -248,9 +247,11 @@ private fun BackupSection(
             shape = ButtonShape,
         ) { Text("Yedek al") }
         OutlinedButton(
-            onClick = { onDismissMessage(); restoreLauncher.launch(arrayOf("*/*")) },
+            onClick = { onDismissMessage(); pickBackup() },
             enabled = !working,
             shape = ButtonShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
         ) { Text("Geri yükle") }
     }
     if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -263,41 +264,33 @@ private fun BackupSection(
     }
 }
 
-private fun backupFileName(): String = "AracBakim-yedek-${LocalDate.now()}.zip"
+private fun backupFileName(): String = "Bakimetre-yedek-${LocalDate.now()}.zip"
 
+/** Uygulamanın adı ve sürümü. */
 @Composable
-private fun RestoreConfirmDialog(info: BackupInfo, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text("Yedek geri yüklensin mi?") },
-        text = {
-            Text(
-                "Bu yedekte ${info.vehicleCount} araç, ${info.maintenanceCount} bakım, ${info.fuelCount} yakıt kaydı" +
-                    (if (info.photoCount > 0) " ve ${info.photoCount} fiş fotoğrafı" else "") + " var.\n\n" +
-                    "Telefondaki şu anki tüm kayıtlar silinip yerine bu yedek konacak. Uygulama yeniden açılacak.",
-            )
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Geri yükle") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Vazgeç") } },
-    )
-}
-
-/** Geri yüklemeden sonra veritabanı kapalı; uygulamayı baştan açmak gerekir. */
-@Composable
-private fun RestartDialog() {
+private fun AboutSection() {
     val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text("Geri yükleme tamam") },
-        text = { Text("Kayıtların geri yüklendi. Uygulama şimdi yeniden açılacak.") },
-        confirmButton = { TextButton(onClick = { restartApp(context) }) { Text("Tamam") } },
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    Text("Hakkında", style = MaterialTheme.typography.titleMedium)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppLogo(size = 56.dp)
+        Column {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Sürüm $version",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Text(
+        "Ücretsiz ve reklamsız.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-private fun restartApp(context: Context) {
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-    context.startActivity(Intent.makeRestartActivityTask(launch.component))
-    Runtime.getRuntime().exit(0)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

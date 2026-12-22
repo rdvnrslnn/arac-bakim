@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Araç Bakım</string>
+    <string name="app_name">Bakımetre</string>
     <string name="widget_description">En yakın bakım ve tarih</string>
 </resources>

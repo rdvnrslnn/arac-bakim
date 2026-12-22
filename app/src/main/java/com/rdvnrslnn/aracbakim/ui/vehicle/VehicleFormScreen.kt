@@ -50,13 +50,14 @@ import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
 
 /**
  * Araç ekleme ve düzenleme ekranı.
- * isFirstVehicle = true ise uygulamanın ilk açılışıdır: geri düğmesi yoktur, karşılama yazısı vardır.
+ * isFirstVehicle = true ise henüz araç yoktur: formun üstünde kısa bir açıklama durur.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleFormScreen(
     onDone: () -> Unit,
     isFirstVehicle: Boolean = false,
+    onBack: () -> Unit = onDone,
     viewModel: VehicleFormViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     LaunchedEffect(viewModel.saved) {
@@ -68,19 +69,11 @@ fun VehicleFormScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        when {
-                            viewModel.isEditing -> "Aracı düzenle"
-                            isFirstVehicle -> "Hoş geldin"
-                            else -> "Araç ekle"
-                        },
-                    )
+                    Text(if (viewModel.isEditing) "Aracı düzenle" else "Araç ekle")
                 },
                 navigationIcon = {
-                    if (!isFirstVehicle) {
-                        IconButton(onClick = onDone) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                        }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
                 },
                 actions = {
@@ -144,7 +137,7 @@ private fun VehicleFormContent(
     ) {
         if (showIntro) {
             Text(
-                "Başlamak için aracını ekle. Bakım, yakıt ve tarih hatırlatmaları bu araca göre hesaplanır.",
+                "Bakım, yakıt ve tarih hatırlatmaları bu araca göre hesaplanır.",
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
