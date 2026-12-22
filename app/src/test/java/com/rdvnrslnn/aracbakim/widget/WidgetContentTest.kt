@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.widget
 
+import com.rdvnrslnn.aracbakim.R
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.PartLastChange
@@ -48,6 +49,8 @@ class WidgetContentTest {
         assertEquals("Araç muayenesi", content.date!!.label)
         assertEquals("12 gün kaldı", content.date!!.value)
         assertNull(content.emptyText)
+        assertEquals(R.drawable.widget_ic_water_drop, content.parts[0].icon)
+        assertEquals(R.drawable.widget_ic_verified, content.date!!.icon)
     }
 
     @Test

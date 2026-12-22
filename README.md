@@ -31,7 +31,7 @@ Tamamen ücretsiz ve reklamsız.
 - Ayarlar'da açık / koyu tema ve (Android 12+) duvar kâğıdı renkleri; açılış ekranı ve uygulama simgesi (mor zemin, turuncu yol halkası, saat, yakıt ve bakım rozetleri)
 - Km başına maliyet: son 3 ay, bu yıl ve tüm zamanlar için (yakıt + bakım ÷ yapılan yol); en az 1.500 km yol gerekir
 - Yakıt sekmesinde "Son 3 ay · 100 km'de yakıt" parası (litre ya da depo fullemek gerekmez)
-- Ana ekran widget'ı: seçili aracın en acil 2 bakımı ve en yakın tarihi; veri değişince ve her gün yenilenir
+- Ana ekran widget'ı: seçili aracın en acil 2 bakımı ve en yakın tarihi; veri değişince ve her gün yenilenir; geciken satır turuncu görünür
 - Bakım sekmesinde "PDF rapor": araç bilgileri, parça durumu ve tüm bakım kayıtları; paylaşılır ya da dosyaya kaydedilir
 
 ## Teknik bilgi

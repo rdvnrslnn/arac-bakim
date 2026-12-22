@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.rdvnrslnn.aracbakim.AracBakimApp
@@ -38,6 +40,11 @@ class BakimWidget : AppWidgetProvider() {
         }
     }
 
+    /** Kullanıcı widget'ı büyütüp küçültünce sığan satır sayısı değişir. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+        onUpdate(context, manager, intArrayOf(id))
+    }
+
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -54,8 +61,19 @@ class BakimWidget : AppWidgetProvider() {
         suspend fun refresh(context: Context) {
             val ids = widgetIds(context)
             if (ids.isEmpty()) return
-            val views = render(context, load(context))
-            AppWidgetManager.getInstance(context).updateAppWidget(ids, views)
+            val content = load(context)
+            val manager = AppWidgetManager.getInstance(context)
+            val fontScale = context.resources.configuration.fontScale
+            ids.forEach { id ->
+                val options = manager.getAppWidgetOptions(id)
+                val size = WidgetSize.of(
+                    // Dikey tutulan telefonda genişlik MIN_WIDTH, yükseklik MAX_HEIGHT'tir. Bilinmiyorsa 0 gelir.
+                    widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                    heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
+                    fontScale = fontScale,
+                )
+                manager.updateAppWidget(id, render(context, content, size))
+            }
         }
 
         private suspend fun load(context: Context): WidgetContent {
@@ -72,21 +90,25 @@ class BakimWidget : AppWidgetProvider() {
             return WidgetContent.build(vehicle, statuses, reminders, today)
         }
 
-        private fun render(context: Context, content: WidgetContent): RemoteViews {
+        private fun render(context: Context, content: WidgetContent, size: WidgetSize): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_bakim)
-            views.setTextViewText(R.id.widget_title, content.title)
+            // Plaka varsa plaka öne çıkar, araç adı sağda durur; yoksa ad başa geçer.
+            val hasPlate = content.plate != null
             views.setTextViewText(R.id.widget_plate, content.plate.orEmpty())
-            views.setViewVisibility(R.id.widget_plate, if (content.plate == null) View.GONE else View.VISIBLE)
+            views.setTextViewText(R.id.widget_title, content.title)
+            views.setTextViewText(R.id.widget_title_only, content.title)
+            views.setVisible(R.id.widget_plate_box, hasPlate)
+            views.setVisible(R.id.widget_title, hasPlate)
+            views.setVisible(R.id.widget_title_only, !hasPlate)
 
-            val rows = listOf(
-                Row(R.id.widget_row1, R.id.widget_row1_dot, R.id.widget_row1_label, R.id.widget_row1_value),
-                Row(R.id.widget_row2, R.id.widget_row2_dot, R.id.widget_row2_label, R.id.widget_row2_value),
-            )
-            rows.forEachIndexed { i, row -> bind(views, row, content.parts.getOrNull(i)) }
-            bind(views, Row(R.id.widget_date, R.id.widget_date_dot, R.id.widget_date_label, R.id.widget_date_value), content.date)
+            val parts = content.parts.take(size.maxParts)
+            bind(views, ROW1, parts.getOrNull(0), size)
+            bind(views, ROW2, parts.getOrNull(1), size)
+            bind(views, DATE, content.date, size)
+            views.setVisible(R.id.widget_divider, content.date != null)
 
             views.setTextViewText(R.id.widget_empty, content.emptyText.orEmpty())
-            views.setViewVisibility(R.id.widget_empty, if (content.emptyText == null) View.GONE else View.VISIBLE)
+            views.setVisible(R.id.widget_empty, content.emptyText != null)
 
             val open = PendingIntent.getActivity(
                 context,
@@ -98,24 +120,34 @@ class BakimWidget : AppWidgetProvider() {
             return views
         }
 
-        private class Row(val container: Int, val dot: Int, val label: Int, val value: Int)
+        private class Row(val container: Int, val bar: Int, val icon: Int, val label: Int, val value: Int)
 
-        private fun bind(views: RemoteViews, row: Row, line: WidgetLine?) {
-            if (line == null) {
-                views.setViewVisibility(row.container, View.GONE)
-                return
-            }
-            views.setViewVisibility(row.container, View.VISIBLE)
-            views.setImageViewResource(row.dot, dotFor(line.state))
+        private val ROW1 = Row(R.id.widget_row1, R.id.widget_row1_bar, R.id.widget_row1_icon, R.id.widget_row1_label, R.id.widget_row1_value)
+        private val ROW2 = Row(R.id.widget_row2, R.id.widget_row2_bar, R.id.widget_row2_icon, R.id.widget_row2_label, R.id.widget_row2_value)
+        private val DATE = Row(R.id.widget_date, R.id.widget_date_bar, R.id.widget_date_icon, R.id.widget_date_label, R.id.widget_date_value)
+
+        private const val TEXT = 0xFFFFFFFF.toInt()
+        private const val ON_LATE = 0xFF1B0A40.toInt()
+
+        private fun bind(views: RemoteViews, row: Row, line: WidgetLine?, size: WidgetSize) {
+            views.setVisible(row.container, line != null)
+            if (line == null) return
+            // Geciken satır, Özet'teki tabelada olduğu gibi turuncudur.
+            val late = line.state == PartState.LATE
+            val color = if (late) ON_LATE else TEXT
+            views.setInt(row.bar, "setBackgroundResource", if (late) R.drawable.widget_row_late else 0)
+            views.setVisible(row.icon, size.showIcons)
+            views.setImageViewResource(row.icon, line.icon)
+            views.setInt(row.icon, "setColorFilter", color)
             views.setTextViewText(row.label, line.label)
+            views.setTextColor(row.label, color)
             views.setTextViewText(row.value, line.value)
+            views.setTextViewTextSize(row.label, TypedValue.COMPLEX_UNIT_SP, size.textSp)
+            views.setTextViewTextSize(row.value, TypedValue.COMPLEX_UNIT_SP, size.textSp)
+            views.setTextColor(row.value, color)
         }
 
-        private fun dotFor(state: PartState): Int = when (state) {
-            PartState.OK -> R.drawable.widget_dot_ok
-            PartState.SOON -> R.drawable.widget_dot_soon
-            PartState.LATE -> R.drawable.widget_dot_late
-            PartState.UNKNOWN -> R.drawable.widget_dot_unknown
-        }
+        private fun RemoteViews.setVisible(id: Int, visible: Boolean) =
+            setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
     }
 }

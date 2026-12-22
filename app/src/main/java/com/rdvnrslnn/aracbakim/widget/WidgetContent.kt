@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.widget
 
+import androidx.annotation.DrawableRes
 import com.rdvnrslnn.aracbakim.data.PartState
 import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.data.Reminder
@@ -10,7 +11,7 @@ import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
 import java.time.LocalDate
 
 /** Widget'ın bir satırı: "Motor yağı · 800 km kaldı". */
-data class WidgetLine(val label: String, val value: String, val state: PartState)
+data class WidgetLine(val label: String, val value: String, val state: PartState, @param:DrawableRes val icon: Int)
 
 /** Ana ekran widget'ında gösterilecek her şey; ekrana çizmeden test edilebilsin diye ayrı. */
 data class WidgetContent(
@@ -44,12 +45,12 @@ data class WidgetContent(
                 .filter { it.state != PartState.UNKNOWN }
                 .sortedWith(PartStatus.urgencyOrder)
                 .take(MAX_PARTS)
-                .map { WidgetLine(it.part.name, it.shortRemainingText(), it.state) }
+                .map { WidgetLine(it.part.name, it.shortRemainingText(), it.state, partIconRes(it.part.name)) }
             val date = reminders
                 .filter { it.enabled }
                 .mapNotNull { r -> r.daysLeft(today)?.let { r to it } }
                 .minByOrNull { it.second }
-                ?.let { (r, days) -> WidgetLine(r.type.label, dateText(days), dateState(days)) }
+                ?.let { (r, days) -> WidgetLine(r.type.label, dateText(days), dateState(days), reminderIconRes(r.type)) }
             return WidgetContent(
                 title = vehicle.displayName,
                 plate = vehicle.plate?.takeIf { it.isNotBlank() }?.let(::formatPlate),
