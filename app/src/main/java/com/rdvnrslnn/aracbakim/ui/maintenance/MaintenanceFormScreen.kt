@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
+import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
 import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
 import java.time.LocalDate
@@ -88,7 +89,7 @@ fun MaintenanceFormScreen(
             onChange = viewModel::onChange,
             onTogglePart = viewModel::togglePart,
             onAddCustomPart = viewModel::addCustomPart,
-            onSave = viewModel::save,
+            onSave = { viewModel.save() },
             modifier = Modifier.padding(padding),
             photoSection = {
                 ReceiptPhotoSection(
@@ -103,6 +104,10 @@ fun MaintenanceFormScreen(
                 )
             },
         )
+    }
+
+    viewModel.confirmMessage?.let {
+        ConfirmSaveDialog(it, onConfirm = { viewModel.save(confirmed = true) }, onDismiss = viewModel::dismissConfirm)
     }
 
     if (confirmDelete) {

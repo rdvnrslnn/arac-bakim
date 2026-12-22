@@ -62,12 +62,7 @@
         </provider>
     </application>
 
-    <!-- "Randevu al" düğmesinin tarayıcıyı açabilmesi için (Android 11+). -->
     <queries>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="https" />
-        </intent>
         <!-- "Fotoğraf çek" düğmesi için kamera uygulamasını bulabilmek. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />

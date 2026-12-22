@@ -1,5 +1,6 @@
 package com.rdvnrslnn.aracbakim.ui.common
 
+import com.rdvnrslnn.aracbakim.data.PartStatus
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -46,6 +47,22 @@ fun formatRemainingDays(days: Long): String {
         }
     }
     return if (days >= 0) "$text kaldı" else "$text geçti"
+}
+
+/**
+ * Km ve süreden hangisi daha acilse yalnız o: "800 km kaldı" ya da "1 ay geçti".
+ * Süresi dolmuş ama km'si kalmış bir parça için "5.000 km kaldı" yazmamak için.
+ */
+fun PartStatus.shortRemainingText(): String {
+    val km = remainingKm
+    val days = remainingDays
+    return when {
+        // Günde ortalama 40 km varsayımıyla karşılaştırılır.
+        km != null && days != null -> if (km <= days * 40) formatRemainingKm(km) else formatRemainingDays(days)
+        km != null -> formatRemainingKm(km)
+        days != null -> formatRemainingDays(days)
+        else -> ""
+    }
 }
 
 /** Bir ayın ortalama gün sayısı (365,25 / 12). */

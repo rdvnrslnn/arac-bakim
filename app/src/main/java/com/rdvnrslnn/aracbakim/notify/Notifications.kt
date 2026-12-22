@@ -13,17 +13,26 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.rdvnrslnn.aracbakim.MainActivity
 import com.rdvnrslnn.aracbakim.R
+import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.data.ReminderType
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
 import java.time.LocalDate
 
 object Notifications {
     private const val CHANNEL_DATES = "tarih_hatirlatmalari"
     private const val CHANNEL_KM = "km_hatirlatmasi"
+    private const val CHANNEL_PARTS = "bakim_hatirlatmalari"
     private const val KM_NOTIFICATION_ID = 1
+    private const val PARTS_TAG = "bakim"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_PARTS, "Bakım hatırlatmaları", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Yaklaşan ve geciken parça değişimleri"
+            },
+        )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_DATES, "Tarih hatırlatmaları", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Muayene, sigorta, kasko, MTV ve lastik tarihleri"
@@ -36,10 +45,14 @@ object Notifications {
         )
     }
 
+    /** İzin verilmiş mi ve bildirimler telefonun ayarlarından kapatılmamış mı. */
     fun canNotify(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED
+                )
 
     private fun openAppIntent(context: Context, requestCode: Int): PendingIntent =
         PendingIntent.getActivity(
@@ -84,6 +97,26 @@ object Notifications {
             NotificationManagerCompat.from(context).notify(1_000 + reminderId.toInt(), builder.build())
         } catch (_: SecurityException) {
             // İzin tam bu sırada geri alındıysa sessizce geç.
+        }
+    }
+
+    /** Bir aracın yaklaşan ve geciken parçaları tek bildirimde: "Motor yağı: 800 km kaldı". */
+    fun showPartReminder(context: Context, vehicleId: Long, vehicleName: String, parts: List<PartStatus>) {
+        if (!canNotify(context) || parts.isEmpty()) return
+        val single = parts.singleOrNull()
+        val title = single?.part?.name ?: "${parts.size} parçanın bakımı"
+        val lines = parts.map { "${it.part.name}: ${it.shortRemainingText()}" }
+        val notification = NotificationCompat.Builder(context, CHANNEL_PARTS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("$title · $vehicleName")
+            .setContentText(single?.shortRemainingText() ?: lines.joinToString(", "))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(single?.shortRemainingText() ?: lines.joinToString("\n")))
+            .setContentIntent(openAppIntent(context, 0))
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(PARTS_TAG, vehicleId.toInt(), notification)
+        } catch (_: SecurityException) {
         }
     }
 

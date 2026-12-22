@@ -10,10 +10,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
- * Uygulamanın renk paleti: ana renk mor (#6D28D9), vurgu rengi turuncu (tertiary, #E25F08).
- * Simgeyle aynı renkler. Turuncu: "Bakım ekle" düğmesi, "Tümü ›" bağlantıları, bakım gideri ve randevu düğmesi.
+ * Uygulamanın renk paleti: ana renk mor (#6D28D9), vurgu rengi turuncu (tertiary, #C94F00).
+ * Simgenin renkleri; turuncu, üstündeki beyaz yazı okunsun diye simgedekinden bir ton koyu.
+ * Turuncu: "Bakım ekle" düğmesi, "Tümü ›" bağlantıları ve bakım gideri.
  */
 private val LightColors = lightColorScheme(
     primary = Color(0xFF6D28D9),
@@ -24,7 +26,7 @@ private val LightColors = lightColorScheme(
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFEBDDF7),
     onSecondaryContainer = Color(0xFF20182A),
-    tertiary = Color(0xFFE25F08),
+    tertiary = Color(0xFFC94F00),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFFFDBC8),
     onTertiaryContainer = Color(0xFF341100),
@@ -76,6 +78,26 @@ object StatusColors {
     val Ok = Color(0xFF2E7D32)
     val Soon = Color(0xFFE09A00)
     val Late = Color(0xFFC62828)
+
+    // Yazı için: kart zemininde en az 4,5 kontrast veren tonlar.
+    @Composable
+    fun okText() = if (isDarkScheme()) Color(0xFF81C784) else Color(0xFF1B5E20)
+
+    @Composable
+    fun soonText() = if (isDarkScheme()) Color(0xFFFFC043) else Color(0xFF7A4800)
+
+    @Composable
+    fun lateText() = if (isDarkScheme()) Color(0xFFFFA79E) else Color(0xFFA81E1E)
+}
+
+@Composable
+private fun isDarkScheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** Turuncu bağlantı yazısı. Açık temada düğme turuncusu kart üstünde zor okunduğu için bir ton koyusu. */
+@Composable
+fun linkColor(): Color {
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    return if (tertiary == LightColors.tertiary) Color(0xFFA84300) else tertiary
 }
 
 /** Duvar kâğıdından renk alma Android 12 (API 31) ve üstünde var. */

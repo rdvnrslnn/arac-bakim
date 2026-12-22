@@ -70,15 +70,39 @@ class MaintenanceRepository(
 
     /**
      * Kaydı yazar. Bakımdaki km aracın güncel km'sinden büyükse aracın km'sini de günceller.
+     * Düzenlemede eski km geçmişten çıkarılır; yanlış yazılmış bir km düzeltilince izi kalmaz.
      */
     suspend fun saveRecord(record: MaintenanceRecord, partIds: Collection<Long>) {
+        val old = if (record.id == 0L) null else dao.getRecord(record.id)
         dao.saveRecord(record, partIds)
-        kmLogDao.log(record.vehicleId, record.km, LocalDate.ofEpochDay(record.dateEpochDay))
+        // Önce aracın km'si: geçmişte güncel km'den büyük kayıt kalmaz (bkz. deleteAboveCurrentKm).
         val vehicle = vehicleDao.getById(record.vehicleId) ?: return
         if (record.km > vehicle.currentKm) vehicleDao.updateKm(vehicle.id, record.km)
+        val oldLog = old?.let { findLog(it) }
+        kmLogDao.log(record.vehicleId, record.km, LocalDate.ofEpochDay(record.dateEpochDay))
+        if (old != null) forgetKm(old, oldLog)
     }
 
-    suspend fun deleteRecord(id: Long) = dao.deleteRecord(id)
+    suspend fun deleteRecord(id: Long) {
+        val old = dao.getRecord(id) ?: return
+        dao.deleteRecord(id)
+        forgetKm(old, findLog(old))
+    }
+
+    private suspend fun findLog(record: MaintenanceRecord): Long? =
+        kmLogDao.find(record.vehicleId, record.dateEpochDay, record.km)
+
+    /**
+     * Silinen ya da düzeltilen kaydın km'sini geçmişten çıkarır. Aracın güncel km'si bu kayıttan
+     * geliyorsa (başka hiçbir yerde girilmemişse) bilinen bir önceki km'ye döner.
+     */
+    private suspend fun forgetKm(old: MaintenanceRecord, logId: Long?) {
+        if (logId == null) return
+        kmLogDao.delete(logId)
+        val vehicle = vehicleDao.getById(old.vehicleId) ?: return
+        val known = kmLogDao.maxKm(old.vehicleId) ?: return
+        if (vehicle.currentKm == old.km && known < old.km) vehicleDao.updateKm(vehicle.id, known)
+    }
 
     suspend fun usedPhotoFiles(): Set<String> = dao.allPhotoFiles().toSet()
 }

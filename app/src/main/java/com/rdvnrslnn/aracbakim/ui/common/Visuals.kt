@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rdvnrslnn.aracbakim.ui.theme.linkColor
 
 /** Türk plakası görünümü: solda mavi TR şeridi, beyaz zemin, siyah çerçeve. */
 @Composable
@@ -117,7 +118,13 @@ fun StatusRing(
 
 /** Büyük geri sayım rozeti: "10 GÜN", "1 GEÇTİ", "BUGÜN" ya da tarih yoksa "?". */
 @Composable
-fun CountdownBadge(daysLeft: Long?, color: Color, modifier: Modifier = Modifier, size: Dp = 58.dp) {
+fun CountdownBadge(
+    daysLeft: Long?,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 58.dp,
+    textColor: Color = color,
+) {
     val (big, small) = when {
         daysLeft == null -> "?" to "TARİH"
         daysLeft == 0L -> "!" to "BUGÜN"
@@ -135,12 +142,12 @@ fun CountdownBadge(daysLeft: Long?, color: Color, modifier: Modifier = Modifier,
     ) {
         Text(
             big,
-            color = color,
+            color = textColor,
             fontWeight = FontWeight.ExtraBold,
             fontSize = if (big.length >= 3) 18.sp else 22.sp,
             lineHeight = 22.sp,
         )
-        Text(small, color = color, fontWeight = FontWeight.Bold, fontSize = 9.sp, lineHeight = 11.sp)
+        Text(small, color = textColor, fontWeight = FontWeight.Bold, fontSize = 9.sp, lineHeight = 11.sp)
     }
 }
 
@@ -168,7 +175,7 @@ fun LinkText(text: String, modifier: Modifier = Modifier) {
     Text(
         "$text ›",
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.tertiary,
+        color = linkColor(),
         modifier = modifier,
     )
 }

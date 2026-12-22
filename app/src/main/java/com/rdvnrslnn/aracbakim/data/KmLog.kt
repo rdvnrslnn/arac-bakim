@@ -43,6 +43,25 @@ interface KmLogDao {
 
     @Query("SELECT COUNT(*) FROM km_logs WHERE vehicleId = :vehicleId")
     suspend fun count(vehicleId: Long): Int
+
+    @Query("SELECT MAX(km) FROM km_logs WHERE vehicleId = :vehicleId")
+    suspend fun maxKm(vehicleId: Long): Int?
+
+    @Query("SELECT id FROM km_logs WHERE vehicleId = :vehicleId AND dateEpochDay = :day AND km = :km LIMIT 1")
+    suspend fun find(vehicleId: Long, day: Long, km: Int): Long?
+
+    @Query("DELETE FROM km_logs WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    /**
+     * Aracın güncel km'sinden büyük kayıtları siler. Km geriye gitmeyeceği için bunlar yanlış girilmiş,
+     * sonra düzeltilmiş km'lerdir; kalırlarsa km başına maliyet bozulur.
+     */
+    @Query(
+        "DELETE FROM km_logs WHERE vehicleId = :vehicleId " +
+            "AND km > (SELECT currentKm FROM vehicles WHERE id = :vehicleId)",
+    )
+    suspend fun deleteAboveCurrentKm(vehicleId: Long)
 }
 
 suspend fun KmLogDao.log(vehicleId: Long, km: Int, date: LocalDate = LocalDate.now()) {

@@ -110,7 +110,7 @@ fun SettingsScreen(
             if (notificationsAllowed) {
                 Text("Bildirimlere izin verildi.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text("Bildirimler kapalı; tarih ve km hatırlatmaları gelmez.", color = MaterialTheme.colorScheme.error)
+                Text("Bildirimler kapalı; bakım, tarih ve km hatırlatmaları gelmez.", color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = onAllowNotifications) { Text("İzin ver") }
             }
 
@@ -207,7 +207,7 @@ private fun AppearanceSection(appearance: AppearanceSettings, onChange: (Appeara
             Column(Modifier.weight(1f)) {
                 Text("Renkleri duvar kâğıdımdan al")
                 Text(
-                    "Kapalıyken uygulamanın kendi mavisi kullanılır.",
+                    "Kapalıyken uygulamanın kendi moru ve turuncusu kullanılır.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

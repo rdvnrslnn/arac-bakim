@@ -23,6 +23,15 @@ fun PartState.color(): Color = when (this) {
     PartState.UNKNOWN -> MaterialTheme.colorScheme.outline
 }
 
+/** Durum yazısının rengi: kart üstünde okunacak kadar koyu (koyu temada açık). */
+@Composable
+fun PartState.textColor(): Color = when (this) {
+    PartState.OK -> StatusColors.okText()
+    PartState.SOON -> StatusColors.soonText()
+    PartState.LATE -> StatusColors.lateText()
+    PartState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
 /** Renkli durum noktası. */
 @Composable
 fun StatusDot(state: PartState, modifier: Modifier = Modifier) = ColorDot(state.color(), modifier)
@@ -32,13 +41,13 @@ fun ColorDot(color: Color, modifier: Modifier = Modifier) {
     Box(modifier.size(12.dp).background(color, CircleShape))
 }
 
-/** "2.350 km kaldı · 5 ay kaldı" gibi kısa durum metni. */
+/** "2.350 km kaldı · 5 ay kaldı" gibi durum metni. Geciken parçada yalnızca geçen km ya da süre yazılır. */
 fun PartStatus.remainingText(): String = when {
     lastChange == null -> "Henüz değişim kaydı yok"
     remainingKm == null && remainingDays == null -> "Değişim aralığı girilmedi"
     else -> listOfNotNull(
-        remainingKm?.let(::formatRemainingKm),
-        remainingDays?.let(::formatRemainingDays),
+        remainingKm?.takeIf { state != PartState.LATE || it < 0 }?.let(::formatRemainingKm),
+        remainingDays?.takeIf { state != PartState.LATE || it < 0 }?.let(::formatRemainingDays),
     ).joinToString(" · ")
 }
 

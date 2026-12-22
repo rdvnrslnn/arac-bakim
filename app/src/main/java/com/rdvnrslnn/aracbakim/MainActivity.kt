@@ -14,7 +14,7 @@ import com.rdvnrslnn.aracbakim.ui.theme.AracBakimTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Açılış ekranı (simge + mavi zemin) uygulama hazır olana kadar görünür.
+        // Açılış ekranı (simge + mor zemin) uygulama hazır olana kadar görünür.
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

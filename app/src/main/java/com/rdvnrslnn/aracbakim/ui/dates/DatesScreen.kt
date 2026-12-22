@@ -94,7 +94,7 @@ private fun PermissionBanner(onAllow: () -> Unit) {
         Column(Modifier.padding(16.dp)) {
             Text("Bildirimler kapalı", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Tarih yaklaşınca haber verebilmemiz için bildirimlere izin ver.",
+                "Tarih ya da bakım yaklaşınca haber verebilmemiz için bildirimlere izin ver.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onAllow) { Text("İzin ver") }
@@ -112,11 +112,12 @@ private fun ReminderCard(
 ) {
     val daysLeft = reminder.daysLeft()
     val color = if (reminder.enabled) reminderColor(daysLeft) else MaterialTheme.colorScheme.outline
+    val textColor = if (reminder.enabled) reminderTextColor(daysLeft) else MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CountdownBadge(if (reminder.dueDateEpochDay == null && reminder.type != ReminderType.MTV) null else daysLeft, color)
+                CountdownBadge(if (reminder.dueDateEpochDay == null && reminder.type != ReminderType.MTV) null else daysLeft, color, textColor = textColor)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,7 +128,7 @@ private fun ReminderCard(
                     Text(
                         reminder.dateLine(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = color,
+                        color = textColor,
                         fontWeight = FontWeight.Medium,
                     )
                 }

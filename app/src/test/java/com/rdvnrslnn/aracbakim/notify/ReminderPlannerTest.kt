@@ -1,5 +1,8 @@
 package com.rdvnrslnn.aracbakim.notify
 
+import com.rdvnrslnn.aracbakim.data.PartStatus
+import com.rdvnrslnn.aracbakim.data.PartLastChange
+import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.KmReminderFrequency
 import com.rdvnrslnn.aracbakim.data.KmReminderSettings
 import com.rdvnrslnn.aracbakim.data.Reminder
@@ -88,5 +91,32 @@ class ReminderPlannerTest {
             "Tarihi 2 gün geçti (31.01.2027). Ocak taksiti.",
             Notifications.dateText(ReminderType.MTV, LocalDate.of(2027, 1, 31), -2),
         )
+    }
+
+    private fun oil(km: Int, today: LocalDate, lastKm: Int = 100_000): PartStatus = PartStatus.calculate(
+        Part(id = 1, vehicleId = 1, name = "Motor yağı", intervalKm = 10_000, intervalMonths = null),
+        PartLastChange(1, lastKm, today.toEpochDay()),
+        km,
+        today,
+    )
+
+    @Test
+    fun parcaYaklasincaVeGecikinceBirerKezBildirilir() {
+        val day = LocalDate.of(2026, 12, 22)
+        assertFalse(ReminderPlanner.shouldNotifyPart(oil(105_000, day), null))
+
+        val soon = oil(109_500, day)
+        assertTrue(ReminderPlanner.shouldNotifyPart(soon, null))
+        val soonKey = ReminderPlanner.partKey(soon)
+        assertFalse(ReminderPlanner.shouldNotifyPart(oil(109_900, day), soonKey))
+
+        val late = oil(110_100, day)
+        assertTrue(ReminderPlanner.shouldNotifyPart(late, soonKey))
+        val lateKey = ReminderPlanner.partKey(late)
+        assertFalse(ReminderPlanner.shouldNotifyPart(late, lateKey))
+        assertFalse(ReminderPlanner.shouldNotifyPart(soon, lateKey))
+
+        // Yağ değişti: yeni dönem için yeniden bildirilir.
+        assertTrue(ReminderPlanner.shouldNotifyPart(oil(119_500, day, lastKm = 110_100), lateKey))
     }
 }

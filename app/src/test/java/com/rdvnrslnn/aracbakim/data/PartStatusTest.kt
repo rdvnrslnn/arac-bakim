@@ -1,5 +1,7 @@
 package com.rdvnrslnn.aracbakim.data
 
+import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
+import com.rdvnrslnn.aracbakim.ui.maintenance.remainingText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -61,5 +63,22 @@ class PartStatusTest {
         val unknown = PartStatus.calculate(oil, null, 1_000, today)
         val sorted = listOf(unknown, ok, late).sortedWith(PartStatus.urgencyOrder)
         assertEquals(listOf(late, ok, unknown), sorted)
+    }
+
+    @Test
+    fun shortInterval_isNotSoonOnTheDayItWasDone() {
+        val chain = oil.copy(name = "Zincir yağlama", intervalKm = 1_000, intervalMonths = null)
+        assertEquals(PartState.OK, PartStatus.calculate(chain, changed(12_000, today), 12_000, today).state)
+        assertEquals(PartState.SOON, PartStatus.calculate(chain, changed(12_000, today), 12_850, today).state)
+        val monthly = oil.copy(intervalKm = null, intervalMonths = 1)
+        assertEquals(PartState.OK, PartStatus.calculate(monthly, changed(0, today), 0, today).state)
+    }
+
+    @Test
+    fun shortText_showsWhatIsOverdue() {
+        val s = PartStatus.calculate(oil, changed(195_000, today.minusMonths(14)), 200_000, today)
+        assertEquals(PartState.LATE, s.state)
+        assertEquals("2 ay geçti", s.shortRemainingText())
+        assertEquals("2 ay geçti", s.remainingText())
     }
 }
