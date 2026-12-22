@@ -10,6 +10,7 @@ import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
 import com.rdvnrslnn.aracbakim.data.VehicleType
+import com.rdvnrslnn.aracbakim.ui.common.currentKmWarning
 import kotlinx.coroutines.launch
 import java.time.Year
 
@@ -52,6 +53,10 @@ class VehicleFormViewModel(
     var saved by mutableStateOf(false)
         private set
 
+    /** Km değişikliği şüpheliyse kaydetmeden önce onaylatılacak uyarı; yoksa null. */
+    var confirmMessage by mutableStateOf<String?>(null)
+        private set
+
     init {
         if (vehicleId != null) {
             viewModelScope.launch {
@@ -77,7 +82,12 @@ class VehicleFormViewModel(
         if (errors.hasAny) errors = VehicleFormErrors()
     }
 
-    fun save() {
+    fun dismissConfirm() {
+        confirmMessage = null
+    }
+
+    fun save(confirmed: Boolean = false) {
+        confirmMessage = null
         val f = form
         val maxYear = Year.now().value + 1
         val year = f.year.toIntOrNull()
@@ -90,6 +100,11 @@ class VehicleFormViewModel(
         )
         errors = newErrors
         if (newErrors.hasAny) return
+
+        if (!confirmed) {
+            confirmMessage = original?.let { currentKmWarning(it.currentKm, km!!) }
+            if (confirmMessage != null) return
+        }
 
         val vehicle = Vehicle(
             id = original?.id ?: 0,

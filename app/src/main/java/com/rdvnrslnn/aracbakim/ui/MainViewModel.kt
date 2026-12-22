@@ -52,10 +52,8 @@ class MainViewModel(
 
     fun selectVehicle(id: Long) = repository.select(id)
 
-    /** Yeni km eskisinden küçükse kaydetmez ve false döner. */
-    fun updateKm(vehicle: Vehicle, newKm: Int): Boolean {
-        if (newKm < vehicle.currentKm) return false
+    /** Şüpheli km'ler (küçük ya da çok büyük) ekranda onaylatılır; buraya onaylanmış km gelir. */
+    fun updateKm(vehicle: Vehicle, newKm: Int) {
         viewModelScope.launch { repository.updateKm(vehicle.id, newKm) }
-        return true
     }
 }

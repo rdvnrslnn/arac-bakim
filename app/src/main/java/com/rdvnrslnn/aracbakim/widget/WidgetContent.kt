@@ -6,7 +6,7 @@ import com.rdvnrslnn.aracbakim.data.Reminder
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.ui.common.formatPlate
 import com.rdvnrslnn.aracbakim.ui.common.formatRemainingDays
-import com.rdvnrslnn.aracbakim.ui.common.formatRemainingKm
+import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
 import java.time.LocalDate
 
 /** Widget'ın bir satırı: "Motor yağı · 800 km kaldı". */
@@ -44,7 +44,7 @@ data class WidgetContent(
                 .filter { it.state != PartState.UNKNOWN }
                 .sortedWith(PartStatus.urgencyOrder)
                 .take(MAX_PARTS)
-                .map { WidgetLine(it.part.name, shortRemaining(it), it.state) }
+                .map { WidgetLine(it.part.name, it.shortRemainingText(), it.state) }
             val date = reminders
                 .filter { it.enabled }
                 .mapNotNull { r -> r.daysLeft(today)?.let { r to it } }
@@ -57,18 +57,6 @@ data class WidgetContent(
                 date = date,
                 emptyText = if (parts.isEmpty()) "Bakım durumunu görmek için son değişimleri gir." else null,
             )
-        }
-
-        /** Km ve süreden hangisi daha acilse yalnız o: widget dar olduğu için tek bilgi. */
-        fun shortRemaining(status: PartStatus): String {
-            val km = status.remainingKm
-            val days = status.remainingDays
-            return when {
-                km != null && days != null -> if (km <= days * 40) formatRemainingKm(km) else formatRemainingDays(days)
-                km != null -> formatRemainingKm(km)
-                days != null -> formatRemainingDays(days)
-                else -> ""
-            }
         }
 
         fun dateText(daysLeft: Long): String = when {

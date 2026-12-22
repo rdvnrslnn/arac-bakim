@@ -2,6 +2,8 @@ package com.rdvnrslnn.aracbakim.notify
 
 import com.rdvnrslnn.aracbakim.data.KmReminderFrequency
 import com.rdvnrslnn.aracbakim.data.KmReminderSettings
+import com.rdvnrslnn.aracbakim.data.PartState
+import com.rdvnrslnn.aracbakim.data.PartStatus
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
@@ -26,6 +28,27 @@ object ReminderPlanner {
      */
     fun shouldNotify(currentStage: Int?, lastNotifiedStage: Int?): Boolean =
         currentStage != null && (lastNotifiedStage == null || currentStage < lastNotifiedStage)
+
+    /**
+     * Parça bildiriminin kaydı: hangi değişim ve aralık için hangi durum bildirildi. Parça değişince ya da
+     * aralık düzenlenince kayıt eskir ve bildirim yeniden gönderilebilir. Bildirim gerekmiyorsa null.
+     */
+    fun partKey(status: PartStatus): String? {
+        if (status.state != PartState.SOON && status.state != PartState.LATE) return null
+        return "${partCycle(status)}:${status.state}"
+    }
+
+    /** Parça "yaklaşıyor" olunca bir kez, gecikince bir kez bildirilir. */
+    fun shouldNotifyPart(status: PartStatus, lastNotifiedKey: String?): Boolean {
+        val key = partKey(status) ?: return false
+        // Gecikme bildirildikten sonra güncel km düzeltilip "yaklaşıyor"a dönerse yeniden bildirilmez.
+        return key != lastNotifiedKey && lastNotifiedKey != "${partCycle(status)}:${PartState.LATE}"
+    }
+
+    private fun partCycle(status: PartStatus): String {
+        val last = status.lastChange
+        return "${last?.km}:${last?.dateEpochDay}:${status.part.intervalKm}:${status.part.intervalMonths}"
+    }
 
     /** Km hatırlatmasının bugüne kadarki en son planlanan günü. */
     fun lastKmDayOnOrBefore(settings: KmReminderSettings, today: LocalDate): LocalDate? = when (settings.frequency) {

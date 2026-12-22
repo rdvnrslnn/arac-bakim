@@ -13,6 +13,7 @@ import com.rdvnrslnn.aracbakim.data.MaintenanceRepository
 import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.ReceiptPhotos
 import com.rdvnrslnn.aracbakim.data.VehicleRepository
+import com.rdvnrslnn.aracbakim.ui.common.bigJumpWarning
 import com.rdvnrslnn.aracbakim.ui.common.moneyToInput
 import com.rdvnrslnn.aracbakim.ui.common.parseMoney
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,7 +44,7 @@ data class MaintenanceFormErrors(
 class MaintenanceFormViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: MaintenanceRepository,
-    vehicleRepository: VehicleRepository,
+    private val vehicleRepository: VehicleRepository,
     private val photos: ReceiptPhotos,
 ) : ViewModel() {
 
@@ -60,6 +61,9 @@ class MaintenanceFormViewModel(
     var errors by mutableStateOf(MaintenanceFormErrors())
         private set
     var done by mutableStateOf(false)
+        private set
+    /** Kaydetmeden önce onaylatılacak uyarı; yoksa null. */
+    var confirmMessage by mutableStateOf<String?>(null)
         private set
     var photoBusy by mutableStateOf(false)
         private set
@@ -140,7 +144,13 @@ class MaintenanceFormViewModel(
 
     suspend fun loadPhoto(name: String, maxSide: Int): Bitmap? = photos.load(name, maxSide)
 
-    fun save() {
+    fun dismissConfirm() {
+        confirmMessage = null
+    }
+
+    /** [confirmed] false iken şüpheli bir şey varsa (parça seçilmedi, km çok büyük) önce sorar. */
+    fun save(confirmed: Boolean = false) {
+        confirmMessage = null
         val f = form
         val km = f.km.toIntOrNull()
         val cost = if (f.cost.isBlank()) null else parseMoney(f.cost)
@@ -163,6 +173,17 @@ class MaintenanceFormViewModel(
             photoFile = f.photoFile,
         )
         viewModelScope.launch {
+            if (!confirmed) {
+                val currentKm = vehicleRepository.get(vehicleId)?.currentKm
+                val warnings = listOfNotNull(
+                    "Değişen parça seçmedin. Bu kayıt hiçbir parçanın kalan km'sini yenilemez.".takeIf { f.partIds.isEmpty() },
+                    currentKm?.let { bigJumpWarning(it, record.km) },
+                )
+                if (warnings.isNotEmpty()) {
+                    confirmMessage = warnings.joinToString("\n\n")
+                    return@launch
+                }
+            }
             repository.saveRecord(record, f.partIds)
             saved = true
             // Artık kullanılmayan fotoğrafları sil.

@@ -77,7 +77,7 @@ fun HomeScreen(
     onSelectVehicle: (Long) -> Unit,
     onAddVehicle: () -> Unit,
     onEditVehicle: () -> Unit,
-    onUpdateKm: (Int) -> Boolean,
+    onUpdateKm: (Int) -> Unit,
     onAddMaintenance: () -> Unit,
     onOpenMaintenanceRecord: (Long) -> Unit,
     onAddFuel: () -> Unit,
@@ -112,9 +112,9 @@ fun HomeScreen(
     }
     val showQuickStart = !quickStartDismissed && maintenance.noPartInfo && maintenance.records.isEmpty() &&
         maintenance.tracked.any { it.part.name in MaintenanceViewModel.OIL_PARTS }
-    // Tarihler sekmesi ilk kez açılınca bildirim izni bir kez sorulur.
+    // Bakım ya da Tarihler sekmesi ilk kez açılınca bildirim izni bir kez sorulur.
     LaunchedEffect(tab) {
-        if (tab == Tab.DATES && !permission.granted && !app.settingsRepository.notificationPermissionAsked) {
+        if ((tab == Tab.DATES || tab == Tab.MAINTENANCE) && !permission.granted && !app.settingsRepository.notificationPermissionAsked) {
             app.settingsRepository.notificationPermissionAsked = true
             permission.request()
         }
@@ -143,7 +143,6 @@ fun HomeScreen(
             )
         },
         bottomBar = {
-            // Not: Reklam banner'ı ileride bu menünün hemen üstüne eklenecek.
             NavigationBar {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(

@@ -148,7 +148,7 @@ private fun PartStatusRow(status: PartStatus, onClick: () -> Unit) {
                 Text(
                     status.remainingText(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = status.state.color(),
+                    color = status.state.textColor(),
                     fontWeight = FontWeight.Medium,
                 )
                 Text(

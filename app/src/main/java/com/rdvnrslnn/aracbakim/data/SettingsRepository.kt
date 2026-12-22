@@ -78,6 +78,13 @@ class SettingsRepository(context: Context) {
         prefs.edit().putInt("notified_${reminderId}_$dueEpochDay", stage).apply()
     }
 
+    /** Parça için en son hangi durumda bildirim gönderildi (bkz. PartReminder.key); gönderilmediyse null. */
+    fun notifiedPart(partId: Long): String? = prefs.getString("notified_part_$partId", null)
+
+    fun setNotifiedPart(partId: Long, key: String?) {
+        prefs.edit().putString("notified_part_$partId", key).apply()
+    }
+
     var lastKmReminderDate: LocalDate?
         get() = prefs.getLong(KEY_KM_LAST, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
         set(value) {

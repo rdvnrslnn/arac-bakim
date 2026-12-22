@@ -18,6 +18,15 @@ fun reminderColor(daysLeft: Long?): Color = when {
     else -> StatusColors.Ok
 }
 
+/** [reminderColor] ile aynı durumlar, yazı için okunaklı tonlarda. */
+@Composable
+fun reminderTextColor(daysLeft: Long?): Color = when {
+    daysLeft == null -> MaterialTheme.colorScheme.onSurfaceVariant
+    daysLeft < 0 -> StatusColors.lateText()
+    daysLeft <= 30 -> StatusColors.soonText()
+    else -> StatusColors.okText()
+}
+
 /** "42 gün kaldı", "Bugün", "3 gün geçti". */
 fun daysText(daysLeft: Long): String = when {
     daysLeft == 0L -> "Bugün"

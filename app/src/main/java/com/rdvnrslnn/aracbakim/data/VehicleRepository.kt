@@ -41,18 +41,28 @@ class VehicleRepository(
     suspend fun update(vehicle: Vehicle) {
         val old = dao.getById(vehicle.id)
         dao.update(vehicle)
-        if (old != null && old.currentKm != vehicle.currentKm) kmLogDao.log(vehicle.id, vehicle.currentKm)
+        if (old != null && old.currentKm != vehicle.currentKm) logCorrected(vehicle.id, vehicle.currentKm)
     }
 
+    /** Güncel km'yi yazar. Yeni km eskisinden küçükse eskisi yanlış girilmiş sayılır ve geçmişten silinir. */
     suspend fun updateKm(id: Long, km: Int) {
         dao.updateKm(id, km)
+        logCorrected(id, km)
+    }
+
+    private suspend fun logCorrected(id: Long, km: Int) {
+        kmLogDao.deleteAboveCurrentKm(id)
         kmLogDao.log(id, km)
     }
 
     fun observeKmLogs(vehicleId: Long): Flow<List<KmLog>> = kmLogDao.observeAll(vehicleId)
 
-    /** Eski sürümden gelen araçlarda km geçmişi boşsa bugünkü km ile başlatır. */
+    /**
+     * Eski sürümden gelen araçlarda km geçmişi boşsa bugünkü km ile başlatır.
+     * Eski sürümde düzeltilmiş ama geçmişte kalmış yanlış km'leri de temizler.
+     */
     suspend fun ensureKmLog(vehicle: Vehicle) {
+        kmLogDao.deleteAboveCurrentKm(vehicle.id)
         if (kmLogDao.count(vehicle.id) == 0) kmLogDao.log(vehicle.id, vehicle.currentKm)
     }
 

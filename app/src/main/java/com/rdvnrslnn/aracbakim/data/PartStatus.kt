@@ -20,9 +20,18 @@ data class PartStatus(
     val state: PartState,
 ) {
     companion object {
-        /** Bu kadar km ya da gün kalınca "yaklaşıyor" sayılır. */
+        /** En fazla bu kadar km ya da gün kalınca "yaklaşıyor" sayılır. */
         const val SOON_KM = 1_000
         const val SOON_DAYS = 30L
+
+        /**
+         * Kısa aralıklı parçalarda sınır da kısalır; yoksa her 1.000 km'de bir yağlanan zincir
+         * yağlandığı gün bile "yaklaşıyor" görünürdü. Aralığın beşte biri, en fazla [SOON_KM].
+         */
+        fun soonKm(intervalKm: Int): Int = minOf(SOON_KM, intervalKm / 5)
+
+        /** Süre için aynı kural: aralığın dörtte biri, en fazla [SOON_DAYS] gün. */
+        fun soonDays(intervalMonths: Int): Long = minOf(SOON_DAYS, intervalMonths * 30L / 4)
 
         fun calculate(
             part: Part,
@@ -40,8 +49,8 @@ data class PartStatus(
             }
             val state = when {
                 (remainingKm != null && remainingKm < 0) || (remainingDays != null && remainingDays < 0) -> PartState.LATE
-                (remainingKm != null && remainingKm <= SOON_KM) ||
-                    (remainingDays != null && remainingDays <= SOON_DAYS) -> PartState.SOON
+                (remainingKm != null && remainingKm <= soonKm(part.intervalKm)) ||
+                    (remainingDays != null && remainingDays <= soonDays(part.intervalMonths)) -> PartState.SOON
                 else -> PartState.OK
             }
             return PartStatus(part, lastChange, remainingKm, remainingDays, state)

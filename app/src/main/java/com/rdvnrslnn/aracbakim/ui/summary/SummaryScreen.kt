@@ -23,8 +23,10 @@ import com.rdvnrslnn.aracbakim.ui.common.LinkText
 import com.rdvnrslnn.aracbakim.ui.common.PlateBadge
 import com.rdvnrslnn.aracbakim.ui.common.StatusRing
 import com.rdvnrslnn.aracbakim.ui.common.animatedNumber
-import com.rdvnrslnn.aracbakim.ui.common.formatRemainingDays
-import com.rdvnrslnn.aracbakim.ui.common.formatRemainingKm
+import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
+import com.rdvnrslnn.aracbakim.ui.common.MAX_KM
+import com.rdvnrslnn.aracbakim.ui.common.currentKmWarning
+import com.rdvnrslnn.aracbakim.ui.common.shortRemainingText
 import com.rdvnrslnn.aracbakim.ui.common.partIcon
 import com.rdvnrslnn.aracbakim.ui.maintenance.usedFraction
 import kotlin.math.roundToInt
@@ -79,10 +81,11 @@ import com.rdvnrslnn.aracbakim.data.PartStatus
 import com.rdvnrslnn.aracbakim.ui.dates.SummaryDate
 import com.rdvnrslnn.aracbakim.ui.dates.daysText
 import com.rdvnrslnn.aracbakim.ui.dates.reminderColor
+import com.rdvnrslnn.aracbakim.ui.dates.reminderTextColor
 import com.rdvnrslnn.aracbakim.ui.maintenance.ColorDot
 import com.rdvnrslnn.aracbakim.ui.maintenance.StatusDot
 import com.rdvnrslnn.aracbakim.ui.maintenance.color
-import com.rdvnrslnn.aracbakim.ui.maintenance.remainingText
+import com.rdvnrslnn.aracbakim.ui.maintenance.textColor
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.ui.common.formatKm
 import com.rdvnrslnn.aracbakim.ui.common.formatMoney
@@ -95,7 +98,7 @@ import com.rdvnrslnn.aracbakim.ui.theme.AracBakimTheme
 fun SummaryScreen(
     vehicle: Vehicle,
     onEditVehicle: () -> Unit,
-    onUpdateKm: (Int) -> Boolean,
+    onUpdateKm: (Int) -> Unit,
     modifier: Modifier = Modifier,
     upcomingParts: List<PartStatus> = emptyList(),
     fuelMonthCost: Double = 0.0,
@@ -139,7 +142,7 @@ fun SummaryScreen(
         KmDialog(
             currentKm = vehicle.currentKm,
             onDismiss = { showKmDialog = false },
-            onSave = { km -> onUpdateKm(km).also { ok -> if (ok) showKmDialog = false } },
+            onSave = { km -> onUpdateKm(km); showKmDialog = false },
         )
     }
 }
@@ -257,7 +260,7 @@ private fun NearestMaintenanceCard(
                             Text(
                                 status.shortRemainingText(),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = status.state.color(),
+                                color = status.state.textColor(),
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
                             )
@@ -267,13 +270,6 @@ private fun NearestMaintenanceCard(
             }
         }
     }
-}
-
-/** Halkanın altına sığacak kısa metin: önce km, yoksa süre. */
-private fun PartStatus.shortRemainingText(): String = when {
-    remainingKm != null -> formatRemainingKm(remainingKm)
-    remainingDays != null -> formatRemainingDays(remainingDays)
-    else -> remainingText()
 }
 
 /** Bu ayın toplam gideri, yakıt/bakım oran çubuğu. */
@@ -334,7 +330,7 @@ private fun UpcomingDatesCard(upcoming: List<SummaryDate>, onClick: () -> Unit) 
                                 },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            CountdownBadge(item.daysLeft, color, size = 64.dp)
+                            CountdownBadge(item.daysLeft, color, size = 64.dp, textColor = reminderTextColor(item.daysLeft))
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 item.type.label,
@@ -369,9 +365,14 @@ private fun QuickButton(label: String, icon: ImageVector, modifier: Modifier, on
 }
 
 @Composable
-private fun KmDialog(currentKm: Int, onDismiss: () -> Unit, onSave: (Int) -> Boolean) {
+private fun KmDialog(currentKm: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     var text by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    confirm?.let { (km, message) ->
+        ConfirmSaveDialog(message, onConfirm = { onSave(km) }, onDismiss = { confirm = null })
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Güncel km'yi gir") },
@@ -390,10 +391,11 @@ private fun KmDialog(currentKm: Int, onDismiss: () -> Unit, onSave: (Int) -> Boo
         confirmButton = {
             TextButton(onClick = {
                 val km = text.toIntOrNull()
-                error = when {
-                    km == null -> "Bir sayı gir"
-                    !onSave(km) -> "Km, son kayıttan (${formatKm(currentKm)}) küçük olamaz"
-                    else -> null
+                if (km == null || km > MAX_KM) {
+                    error = "Geçerli bir km gir"
+                } else {
+                    val warning = currentKmWarning(currentKm, km)
+                    if (warning == null) onSave(km) else confirm = km to warning
                 }
             }) { Text("Kaydet") }
         },
@@ -408,7 +410,7 @@ private fun SummaryPreview() {
         SummaryScreen(
             vehicle = Vehicle(1, "Renault", "Clio", 2019, FuelType.BENZIN, 85_400, "34 ABC 123"),
             onEditVehicle = {},
-            onUpdateKm = { true },
+            onUpdateKm = {},
         )
     }
 }

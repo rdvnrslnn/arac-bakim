@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.VehicleType
+import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
 import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
 
@@ -98,9 +99,13 @@ fun VehicleFormScreen(
             showIntro = isFirstVehicle,
             isEditing = viewModel.isEditing,
             onChange = viewModel::onChange,
-            onSave = viewModel::save,
+            onSave = { viewModel.save() },
             modifier = Modifier.padding(padding),
         )
+    }
+
+    viewModel.confirmMessage?.let {
+        ConfirmSaveDialog(it, onConfirm = { viewModel.save(confirmed = true) }, onDismiss = viewModel::dismissConfirm)
     }
 
     if (confirmDelete) {
