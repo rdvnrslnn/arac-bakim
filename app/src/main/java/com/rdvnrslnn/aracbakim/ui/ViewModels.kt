@@ -13,6 +13,7 @@ import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceFormViewModel
 import com.rdvnrslnn.aracbakim.ui.maintenance.MaintenanceViewModel
 import com.rdvnrslnn.aracbakim.ui.settings.SettingsViewModel
 import com.rdvnrslnn.aracbakim.ui.costs.CostsViewModel
+import com.rdvnrslnn.aracbakim.ui.km.KmHistoryViewModel
 import com.rdvnrslnn.aracbakim.ui.vehicle.VehicleFormViewModel
 
 /** Tüm ViewModel'leri oluşturan tek yer. Yeni bir ekran eklendiğinde buraya bir satır eklenir. */
@@ -50,6 +51,10 @@ object AppViewModelProvider {
         initializer {
             CostsViewModel(vehicleId, app().fuelRepository, app().maintenanceRepository, app().vehicleRepository)
         }
+    }
+
+    fun kmHistory(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {
+        initializer { KmHistoryViewModel(vehicleId, app().vehicleRepository, app().maintenanceRepository) }
     }
 
     fun dates(vehicleId: Long): ViewModelProvider.Factory = viewModelFactory {

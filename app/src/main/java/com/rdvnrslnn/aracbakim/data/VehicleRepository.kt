@@ -55,6 +55,11 @@ class VehicleRepository(
         kmLogDao.log(id, km)
     }
 
+    suspend fun editKmLog(old: KmLog, km: Int, dateEpochDay: Long) =
+        kmLogDao.replace(old, KmLog(vehicleId = old.vehicleId, dateEpochDay = dateEpochDay, km = km))
+
+    suspend fun deleteKmLog(log: KmLog) = kmLogDao.replace(log, null)
+
     fun observeKmLogs(vehicleId: Long): Flow<List<KmLog>> = kmLogDao.observeAll(vehicleId)
 
     /**

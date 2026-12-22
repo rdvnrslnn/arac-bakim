@@ -9,6 +9,7 @@ Tamamen ücretsiz ve reklamsız.
 - Araç ekleme ekranı (araç türü: otomobil / motosiklet, marka, model, yıl, yakıt türü, güncel km, plaka)
 - Motosiklette motora özel hazır parça listesi (zincir, buji, valf ayarı, ön/arka lastik…); kasko ve mevsim lastiği tarihleri başta kapalı gelir
 - Özet ekranı: araç kartı, güncel km, km güncelleme
+- Km geçmişi: girilen her km, aradaki fark, bu yıl ve son 3 ayda yapılan yol; yanlış km düzenlenir ya da silinir
 - Birden çok araç ekleme ve üst çubuktan araç değiştirme
 - Aracı düzenleme ve silme
 - Bakım kaydı: tarih, km, tutar, servis adı, not ve değişen parçalar (hazır liste + listede olmayan parça)
@@ -62,6 +63,7 @@ app/src/main/java/com/rdvnrslnn/aracbakim/
     ├── settings/            Ayarlar ekranı
     ├── welcome/             İlk açılıştaki karşılama ekranı
     ├── vehicle/             Araç ekleme / düzenleme ekranı
+    ├── km/                  Km geçmişi ekranı
     ├── costs/               Giderler ekranı, yıllık özet ve km başına maliyet hesabı
     ├── common/              Km ve para biçimlendirme
     └── theme/               Renkler

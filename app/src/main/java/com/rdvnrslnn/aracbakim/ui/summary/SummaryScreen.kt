@@ -98,12 +98,13 @@ fun SummaryScreen(
     onOpenCosts: () -> Unit = {},
     upcomingDates: List<SummaryDate> = emptyList(),
     onOpenDates: () -> Unit = {},
+    onOpenKmHistory: () -> Unit = {},
 ) {
     var showKmDialog by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
         VehicleLine(vehicle, onEditVehicle)
-        Odometer(vehicle.currentKm, onEnterKm = { showKmDialog = true })
+        Odometer(vehicle.currentKm, onEnterKm = { showKmDialog = true }, onOpenHistory = onOpenKmHistory)
         MaintenanceSign(upcomingParts, onClick = onOpenMaintenance)
         Spacer(Modifier.height(6.dp))
         UpcomingDates(upcomingDates, onClick = onOpenDates)
@@ -157,9 +158,9 @@ private fun VehicleLine(vehicle: Vehicle, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun Odometer(km: Int, onEnterKm: () -> Unit) {
+private fun Odometer(km: Int, onEnterKm: () -> Unit, onOpenHistory: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(bottom = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -180,6 +181,8 @@ private fun Odometer(km: Int, onEnterKm: () -> Unit) {
             modifier = Modifier.heightIn(min = 46.dp),
         ) { Text("Km gir") }
     }
+    // TextLink'in iç boşluğu kadar sola: yazı km ile aynı hizada başlasın.
+    TextLink("Km geçmişi", onOpenHistory, Modifier.padding(start = ScreenPadding - 8.dp, bottom = 2.dp))
 }
 
 /** Sıradaki bakımlar, otoyoldaki mesafe tabelası gibi alt alta. Gecikenler turuncu satırdadır. */
