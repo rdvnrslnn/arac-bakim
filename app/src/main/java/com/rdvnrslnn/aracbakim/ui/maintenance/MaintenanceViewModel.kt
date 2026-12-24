@@ -28,6 +28,8 @@ data class MaintenanceUiState(
 ) {
     /** Hiçbir parça için değişim bilgisi yok mu (yeni kullanıcı). */
     val noPartInfo: Boolean get() = !loading && tracked.none { it.lastChange != null }
+
+    fun part(id: Long): Part? = tracked.find { it.part.id == id }?.part ?: untracked.find { it.id == id }
 }
 
 /** Bakım sekmesi ve Özet'teki "en yakın bakım" kartı için seçili aracın bakım durumu. */

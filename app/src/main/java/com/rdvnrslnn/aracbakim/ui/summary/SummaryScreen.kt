@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +101,7 @@ fun SummaryScreen(
     onOpenDates: () -> Unit = {},
     onOpenKmHistory: () -> Unit = {},
 ) {
-    var showKmDialog by remember { mutableStateOf(false) }
+    var showKmDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
         VehicleLine(vehicle, onEditVehicle)
@@ -341,11 +342,16 @@ fun costParts(fuel: Double, maintenance: Double): String = listOfNotNull(
 
 @Composable
 private fun KmDialog(currentKm: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var confirm by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    confirm?.let { (km, message) ->
-        ConfirmSaveDialog(message, onConfirm = { onSave(km) }, onDismiss = { confirm = null })
+    var text by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    // Şüpheli bulunup onay beklenen km.
+    var confirmKm by rememberSaveable { mutableStateOf<Int?>(null) }
+    confirmKm?.let { km ->
+        ConfirmSaveDialog(
+            currentKmWarning(currentKm, km).orEmpty(),
+            onConfirm = { onSave(km) },
+            onDismiss = { confirmKm = null },
+        )
         return
     }
     AlertDialog(
@@ -369,8 +375,7 @@ private fun KmDialog(currentKm: Int, onDismiss: () -> Unit, onSave: (Int) -> Uni
                 if (km == null || km > MAX_KM) {
                     error = "Geçerli bir km gir"
                 } else {
-                    val warning = currentKmWarning(currentKm, km)
-                    if (warning == null) onSave(km) else confirm = km to warning
+                    if (currentKmWarning(currentKm, km) == null) onSave(km) else confirmKm = km
                 }
             }) { Text("Kaydet") }
         },

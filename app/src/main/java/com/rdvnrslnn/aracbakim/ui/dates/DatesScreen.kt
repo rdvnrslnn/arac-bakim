@@ -30,7 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +52,7 @@ fun DatesScreen(
     onRenew: (Reminder) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var picking by remember { mutableStateOf<Reminder?>(null) }
+    var pickingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // En yakın tarih üstte; sonra tarihi girilmemişler, en altta kapalı olanlar.
     val sorted = reminders.sortedWith(compareBy({ !it.enabled }, { it.daysLeft() ?: Long.MAX_VALUE }))
@@ -67,7 +67,7 @@ fun DatesScreen(
         items(sorted, key = { it.id }) { reminder ->
             ReminderRow(
                 reminder = reminder,
-                onPickDate = { picking = reminder },
+                onPickDate = { pickingId = reminder.id },
                 onSetEnabled = { onSetEnabled(reminder, it) },
                 onRenew = { onRenew(reminder) },
             )
@@ -82,12 +82,12 @@ fun DatesScreen(
         }
     }
 
-    picking?.let { reminder ->
+    reminders.find { it.id == pickingId }?.let { reminder ->
         DatePickerPopup(
             initial = reminder.nextDue() ?: LocalDate.now(),
             allowFuture = true,
-            onDismiss = { picking = null },
-            onPick = { onSetDate(reminder, it); picking = null },
+            onDismiss = { pickingId = null },
+            onPick = { onSetDate(reminder, it); pickingId = null },
         )
     }
 }

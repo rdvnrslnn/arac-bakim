@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -45,6 +46,7 @@ import com.rdvnrslnn.aracbakim.data.FuelType
 import com.rdvnrslnn.aracbakim.data.VehicleType
 import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
 import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
+import com.rdvnrslnn.aracbakim.ui.common.scrollToOnError
 import com.rdvnrslnn.aracbakim.ui.common.vehicleTypeIcon
 import com.rdvnrslnn.aracbakim.ui.AppViewModelProvider
 
@@ -63,7 +65,7 @@ fun VehicleFormScreen(
     LaunchedEffect(viewModel.saved) {
         if (viewModel.saved) onDone()
     }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -89,6 +91,7 @@ fun VehicleFormScreen(
         VehicleFormContent(
             form = viewModel.form,
             errors = viewModel.errors,
+            failedSaves = viewModel.failedSaves,
             showIntro = isFirstVehicle,
             isEditing = viewModel.isEditing,
             onChange = viewModel::onChange,
@@ -121,12 +124,15 @@ fun VehicleFormScreen(
 private fun VehicleFormContent(
     form: VehicleForm,
     errors: VehicleFormErrors,
+    failedSaves: Int,
     showIntro: Boolean,
     isEditing: Boolean,
     onChange: (VehicleForm) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    fun String?.isFirst() = this != null && this == errors.first
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -163,7 +169,7 @@ private fun VehicleFormContent(
             supportingText = errors.brand?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.brand.isFirst(), failedSaves),
         )
         OutlinedTextField(
             value = form.model,
@@ -174,7 +180,7 @@ private fun VehicleFormContent(
             supportingText = errors.model?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.model.isFirst(), failedSaves),
         )
         OutlinedTextField(
             value = form.year,
@@ -184,7 +190,7 @@ private fun VehicleFormContent(
             supportingText = errors.year?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.year.isFirst(), failedSaves),
         )
 
         FuelTypeDropdown(
@@ -201,7 +207,7 @@ private fun VehicleFormContent(
             supportingText = { Text(errors.currentKm ?: "Kilometre sayacında yazan değer") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.currentKm.isFirst(), failedSaves),
         )
         OutlinedTextField(
             value = form.plate,

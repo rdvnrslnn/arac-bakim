@@ -3,6 +3,7 @@ package com.rdvnrslnn.aracbakim.ui.maintenance
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -31,18 +32,37 @@ data class MaintenanceForm(
     val partIds: Set<Long> = emptySet(),
     /** Fiş fotoğrafının dosya adı; yoksa null. */
     val photoFile: String? = null,
-)
+) {
+    /** Uygulama arka planda kapanırsa (ör. fiş çekerken) yazılanlar kaybolmasın diye SavedStateHandle'a konan hali. */
+    fun toSaved() = arrayListOf(
+        date.toEpochDay().toString(), km, cost, serviceName, note, partIds.joinToString(","), photoFile.orEmpty(),
+    )
+
+    companion object {
+        fun fromSaved(s: List<String>) = MaintenanceForm(
+            date = LocalDate.ofEpochDay(s[0].toLong()),
+            km = s[1],
+            cost = s[2],
+            serviceName = s[3],
+            note = s[4],
+            partIds = s[5].split(",").mapNotNull(String::toLongOrNull).toSet(),
+            photoFile = s[6].ifEmpty { null },
+        )
+    }
+}
 
 data class MaintenanceFormErrors(
     val date: String? = null,
     val km: String? = null,
     val cost: String? = null,
 ) {
-    val hasAny get() = listOfNotNull(date, km, cost).isNotEmpty()
+    /** Formdaki sırayla ilk hata. */
+    val first get() = date ?: km ?: cost
+    val hasAny get() = first != null
 }
 
 class MaintenanceFormViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: MaintenanceRepository,
     private val vehicleRepository: VehicleRepository,
     private val photos: ReceiptPhotos,
@@ -56,9 +76,14 @@ class MaintenanceFormViewModel(
     val parts: StateFlow<List<Part>> = repository.observeParts(vehicleId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    var form by mutableStateOf(MaintenanceForm())
+    private val restored = savedStateHandle.get<ArrayList<String>>(KEY_FORM)?.let(MaintenanceForm::fromSaved)
+
+    var form by mutableStateOf(restored ?: MaintenanceForm())
         private set
     var errors by mutableStateOf(MaintenanceFormErrors())
+        private set
+    /** Hatalı kutu yüzünden kaydedilemeyen deneme sayısı; ekran buna göre hatalı kutuya kayar. */
+    var failedSaves by mutableIntStateOf(0)
         private set
     var done by mutableStateOf(false)
         private set
@@ -73,14 +98,15 @@ class MaintenanceFormViewModel(
     /** Kayıtta zaten olan fotoğraf (düzenlemede). */
     private var savedPhoto: String? = null
     /** Bu ekranda eklenen fotoğraflar; kaydedilmezse silinir. */
-    private val importedPhotos = mutableSetOf<String>()
+    private val importedPhotos = savedStateHandle.get<ArrayList<String>>(KEY_PHOTOS).orEmpty().toMutableSet()
     private var saved = false
 
     init {
         viewModelScope.launch {
             if (recordId != null) {
                 val r = repository.getRecord(recordId) ?: return@launch
-                form = MaintenanceForm(
+                savedPhoto = r.photoFile
+                if (restored == null) form = MaintenanceForm(
                     date = LocalDate.ofEpochDay(r.dateEpochDay),
                     km = r.km.toString(),
                     cost = r.cost?.let(::moneyToInput).orEmpty(),
@@ -89,17 +115,22 @@ class MaintenanceFormViewModel(
                     partIds = repository.getRecordPartIds(recordId).toSet(),
                     photoFile = r.photoFile,
                 )
-                savedPhoto = r.photoFile
-            } else {
+            } else if (restored == null) {
                 // Yeni kayıtta km, aracın güncel km'siyle dolu gelir.
                 vehicleRepository.get(vehicleId)?.let { form = form.copy(km = it.currentKm.toString()) }
             }
+            keepForm()
         }
     }
 
     fun onChange(newForm: MaintenanceForm) {
         form = newForm
+        keepForm()
         if (errors.hasAny) errors = MaintenanceFormErrors()
+    }
+
+    private fun keepForm() {
+        savedStateHandle[KEY_FORM] = form.toSaved()
     }
 
     fun togglePart(id: Long) {
@@ -125,6 +156,7 @@ class MaintenanceFormViewModel(
             try {
                 val name = photos.import(uri)
                 importedPhotos += name
+                savedStateHandle[KEY_PHOTOS] = ArrayList(importedPhotos)
                 onChange(form.copy(photoFile = name))
             } catch (e: Exception) {
                 photoError = "Fotoğraf eklenemedi."
@@ -160,7 +192,10 @@ class MaintenanceFormViewModel(
             cost = if (f.cost.isNotBlank() && (cost == null || cost < 0)) "Geçerli bir tutar gir" else null,
         )
         errors = newErrors
-        if (newErrors.hasAny) return
+        if (newErrors.hasAny) {
+            failedSaves++
+            return
+        }
 
         val record = MaintenanceRecord(
             id = recordId ?: 0,
@@ -210,5 +245,7 @@ class MaintenanceFormViewModel(
     companion object {
         const val ARG_VEHICLE_ID = "vehicleId"
         const val ARG_RECORD_ID = "recordId"
+        private const val KEY_FORM = "form"
+        private const val KEY_PHOTOS = "photos"
     }
 }

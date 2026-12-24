@@ -1,6 +1,7 @@
 package com.rdvnrslnn.aracbakim.ui.vehicle
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -23,7 +24,15 @@ data class VehicleForm(
     val fuelType: FuelType = FuelType.BENZIN,
     val currentKm: String = "",
     val plate: String = "",
-)
+) {
+    /** Uygulama arka planda kapanırsa yazılanlar kaybolmasın diye SavedStateHandle'a konan hali. */
+    fun toSaved() = arrayListOf(type.name, brand, model, year, fuelType.name, currentKm, plate)
+
+    companion object {
+        fun fromSaved(s: List<String>) =
+            VehicleForm(VehicleType.valueOf(s[0]), s[1], s[2], s[3], FuelType.valueOf(s[4]), s[5], s[6])
+    }
+}
 
 /** Hatalı alanların mesajları. null = hata yok. */
 data class VehicleFormErrors(
@@ -32,11 +41,13 @@ data class VehicleFormErrors(
     val year: String? = null,
     val currentKm: String? = null,
 ) {
-    val hasAny get() = listOfNotNull(brand, model, year, currentKm).isNotEmpty()
+    /** Formdaki sırayla ilk hata. */
+    val first get() = brand ?: model ?: year ?: currentKm
+    val hasAny get() = first != null
 }
 
 class VehicleFormViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: VehicleRepository,
 ) : ViewModel() {
 
@@ -46,9 +57,14 @@ class VehicleFormViewModel(
 
     val isEditing: Boolean get() = vehicleId != null
 
-    var form by mutableStateOf(VehicleForm())
+    private val restored = savedStateHandle.get<ArrayList<String>>(KEY_FORM)?.let(VehicleForm::fromSaved)
+
+    var form by mutableStateOf(restored ?: VehicleForm())
         private set
     var errors by mutableStateOf(VehicleFormErrors())
+        private set
+    /** Hatalı kutu yüzünden kaydedilemeyen deneme sayısı; ekran buna göre hatalı kutuya kayar. */
+    var failedSaves by mutableIntStateOf(0)
         private set
     var saved by mutableStateOf(false)
         private set
@@ -62,7 +78,7 @@ class VehicleFormViewModel(
             viewModelScope.launch {
                 repository.get(vehicleId)?.let { v ->
                     original = v
-                    form = VehicleForm(
+                    if (restored == null) form = VehicleForm(
                         type = v.type,
                         brand = v.brand,
                         model = v.model,
@@ -78,6 +94,7 @@ class VehicleFormViewModel(
 
     fun onChange(newForm: VehicleForm) {
         form = newForm
+        savedStateHandle[KEY_FORM] = newForm.toSaved()
         // Kullanıcı yazmaya başlayınca eski hata mesajlarını gizle.
         if (errors.hasAny) errors = VehicleFormErrors()
     }
@@ -88,6 +105,7 @@ class VehicleFormViewModel(
 
     fun save(confirmed: Boolean = false) {
         confirmMessage = null
+        if (isEditing && original == null) return // Araç henüz okunmadı.
         val f = form
         val maxYear = Year.now().value + 1
         val year = f.year.toIntOrNull()
@@ -99,7 +117,10 @@ class VehicleFormViewModel(
             currentKm = if (km == null || km !in 0..2_000_000) "Geçerli bir km gir" else null,
         )
         errors = newErrors
-        if (newErrors.hasAny) return
+        if (newErrors.hasAny) {
+            failedSaves++
+            return
+        }
 
         if (!confirmed) {
             confirmMessage = original?.let { currentKmWarning(it.currentKm, km!!) }
@@ -120,7 +141,9 @@ class VehicleFormViewModel(
         viewModelScope.launch {
             if (original == null) {
                 repository.add(vehicle)
-                form = VehicleForm() // Aynı ekran tekrar açılırsa boş gelsin.
+                // Aynı ekran tekrar açılırsa boş gelsin.
+                form = VehicleForm()
+                savedStateHandle.remove<ArrayList<String>>(KEY_FORM)
             } else {
                 repository.update(vehicle)
             }
@@ -138,5 +161,6 @@ class VehicleFormViewModel(
 
     companion object {
         const val ARG_VEHICLE_ID = "vehicleId"
+        private const val KEY_FORM = "form"
     }
 }
