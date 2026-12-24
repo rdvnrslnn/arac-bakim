@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdvnrslnn.aracbakim.AracBakimApp
-import com.rdvnrslnn.aracbakim.data.Part
 import com.rdvnrslnn.aracbakim.data.Vehicle
 import com.rdvnrslnn.aracbakim.ui.common.ButtonShape
 import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
@@ -136,8 +135,8 @@ fun HomeScreen(
             permission.request()
         }
     }
-    var editingPart by remember { mutableStateOf<Part?>(null) }
-    var showReport by remember { mutableStateOf(false) }
+    var editingPartId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showReport by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -194,7 +193,7 @@ fun HomeScreen(
             )
             Tab.MAINTENANCE -> MaintenanceScreen(
                 state = maintenance,
-                onEditPart = { editingPart = it },
+                onEditPart = { editingPartId = it.id },
                 onOpenRecord = onOpenMaintenanceRecord,
                 modifier = modifier,
                 onExportReport = { showReport = true },
@@ -233,12 +232,13 @@ fun HomeScreen(
         )
     }
 
-    editingPart?.let { part ->
+    editingPartId?.let(maintenance::part)?.let { part ->
         PartIntervalDialog(
             part = part,
             recordChange = maintenance.recordChanges[part.id],
-            onDismiss = { editingPart = null },
-            onSave = { maintenanceVm.updatePart(it); editingPart = null },
+            currentKm = state.selected.currentKm,
+            onDismiss = { editingPartId = null },
+            onSave = { maintenanceVm.updatePart(it); editingPartId = null },
         )
     }
 }

@@ -22,7 +22,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import com.rdvnrslnn.aracbakim.data.PartLastChange
 import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
 import com.rdvnrslnn.aracbakim.ui.common.formatKm
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -46,17 +48,24 @@ fun PartIntervalDialog(
     part: Part,
     /** Bakım kayıtlarına göre son değişim; kayıt yoksa null. */
     recordChange: PartLastChange?,
+    /** Aracın güncel km'si; son değişim bundan büyük olamaz. */
+    currentKm: Int,
     onDismiss: () -> Unit,
     onSave: (Part) -> Unit,
 ) {
-    var lastKm by remember { mutableStateOf(part.knownLastKm?.toString().orEmpty()) }
-    var lastDate by remember {
+    var lastKm by rememberSaveable { mutableStateOf(part.knownLastKm?.toString().orEmpty()) }
+    var lastDate by rememberSaveable {
         mutableStateOf(part.knownLastDateEpochDay?.let(LocalDate::ofEpochDay) ?: LocalDate.now())
     }
-    var km by remember { mutableStateOf(part.intervalKm?.toString().orEmpty()) }
-    var months by remember { mutableStateOf(part.intervalMonths?.toString().orEmpty()) }
-    var tracked by remember { mutableStateOf(part.tracked) }
-    var pickDate by remember { mutableStateOf(false) }
+    var km by rememberSaveable { mutableStateOf(part.intervalKm?.toString().orEmpty()) }
+    var months by rememberSaveable { mutableStateOf(part.intervalMonths?.toString().orEmpty()) }
+    var tracked by rememberSaveable { mutableStateOf(part.tracked) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+
+    val known = lastKm.toIntOrNull()
+    val lastKmError = if (recordChange == null && known != null && known > currentKm) "Araçtaki km'den büyük olamaz" else null
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -64,7 +73,7 @@ fun PartIntervalDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier.verticalScroll(scroll),
             ) {
                 Text("En son ne zaman değişti?", style = MaterialTheme.typography.titleSmall)
                 if (recordChange != null) {
@@ -87,6 +96,8 @@ fun PartIntervalDialog(
                         value = lastKm,
                         onValueChange = { lastKm = it.filter(Char::isDigit).take(7) },
                         label = { Text("Son değiştiği km") },
+                        isError = lastKmError != null,
+                        supportingText = { Text(lastKmError ?: "Araçtaki km: ${formatKm(currentKm)}") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
@@ -141,6 +152,10 @@ fun PartIntervalDialog(
         },
         confirmButton = {
             TextButton(onClick = {
+                if (lastKmError != null) {
+                    scope.launch { scroll.animateScrollTo(0) } // Hatalı kutu en üstte; görünür olsun.
+                    return@TextButton
+                }
                 val updated = part.copy(
                     intervalKm = km.toIntOrNull()?.takeIf { it > 0 },
                     intervalMonths = months.toIntOrNull()?.takeIf { it > 0 },
@@ -150,7 +165,6 @@ fun PartIntervalDialog(
                 if (recordChange != null) {
                     onSave(updated)
                 } else {
-                    val known = lastKm.toIntOrNull()
                     onSave(updated.copy(knownLastKm = known, knownLastDateEpochDay = known?.let { lastDate.toEpochDay() }))
                 }
             }) { Text("Kaydet") }

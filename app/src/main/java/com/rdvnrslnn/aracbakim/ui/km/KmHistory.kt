@@ -19,6 +19,9 @@ data class KmEntry(
     val partNames: String? = null,
 ) {
     val date: LocalDate get() = LocalDate.ofEpochDay(log.dateEpochDay)
+
+    /** Listede kaydı tanıtan anahtar. */
+    val key: String get() = "${log.dateEpochDay}-${log.km}"
 }
 
 data class KmHistory(

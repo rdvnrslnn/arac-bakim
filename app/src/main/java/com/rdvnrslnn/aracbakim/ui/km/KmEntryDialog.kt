@@ -19,7 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,9 +42,9 @@ fun KmEntryDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by remember { mutableStateOf(entry.log.km.toString()) }
-    var date by remember { mutableStateOf(entry.date) }
-    var step by remember { mutableStateOf(Step.EDIT) }
+    var text by rememberSaveable { mutableStateOf(entry.log.km.toString()) }
+    var date by rememberSaveable { mutableStateOf(entry.date) }
+    var step by rememberSaveable { mutableStateOf(Step.EDIT) }
     val km = text.toIntOrNull()
     val limits = KmLimits.of(entries, entry, date)
     val error = limits.error(km)

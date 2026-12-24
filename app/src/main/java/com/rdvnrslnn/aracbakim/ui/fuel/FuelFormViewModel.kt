@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class FuelFormViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: FuelRepository,
 ) : ViewModel() {
 
@@ -23,9 +23,12 @@ class FuelFormViewModel(
 
     val isEditing: Boolean get() = recordId != null
 
-    var date by mutableStateOf(LocalDate.now())
+    /** Uygulama arka planda kapanmışsa yarım kalan formun tarihi ve tutarı. */
+    private val restored = savedStateHandle.get<ArrayList<String>>(KEY_FORM)
+
+    var date by mutableStateOf(restored?.let { LocalDate.ofEpochDay(it[0].toLong()) } ?: LocalDate.now())
         private set
-    var amount by mutableStateOf("")
+    var amount by mutableStateOf(restored?.get(1).orEmpty())
         private set
     var dateError by mutableStateOf<String?>(null)
         private set
@@ -35,7 +38,7 @@ class FuelFormViewModel(
         private set
 
     init {
-        if (recordId != null) {
+        if (recordId != null && restored == null) {
             viewModelScope.launch {
                 repository.get(recordId)?.let {
                     date = LocalDate.ofEpochDay(it.dateEpochDay)
@@ -48,11 +51,17 @@ class FuelFormViewModel(
     fun onDateChange(newDate: LocalDate) {
         date = newDate
         dateError = null
+        keepForm()
     }
 
     fun onAmountChange(text: String) {
         amount = text.filter { it.isDigit() || it == ',' || it == '.' }.take(14)
         amountError = null
+        keepForm()
+    }
+
+    private fun keepForm() {
+        savedStateHandle[KEY_FORM] = arrayListOf(date.toEpochDay().toString(), amount)
     }
 
     fun save() {
@@ -85,5 +94,6 @@ class FuelFormViewModel(
     companion object {
         const val ARG_VEHICLE_ID = "vehicleId"
         const val ARG_RECORD_ID = "recordId"
+        private const val KEY_FORM = "form"
     }
 }

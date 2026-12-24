@@ -35,7 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +52,7 @@ import com.rdvnrslnn.aracbakim.ui.common.MainActionButton
 import com.rdvnrslnn.aracbakim.ui.common.ConfirmSaveDialog
 import com.rdvnrslnn.aracbakim.ui.common.PastDatePickerDialog
 import com.rdvnrslnn.aracbakim.ui.common.formatDate
+import com.rdvnrslnn.aracbakim.ui.common.scrollToOnError
 import java.time.LocalDate
 
 /** Bakım kaydı ekleme ve düzenleme ekranı. */
@@ -63,7 +64,7 @@ fun MaintenanceFormScreen(
 ) {
     LaunchedEffect(viewModel.done) { if (viewModel.done) onDone() }
     val parts by viewModel.parts.collectAsStateWithLifecycle()
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -87,6 +88,7 @@ fun MaintenanceFormScreen(
         MaintenanceFormContent(
             form = viewModel.form,
             errors = viewModel.errors,
+            failedSaves = viewModel.failedSaves,
             parts = parts,
             onChange = viewModel::onChange,
             onTogglePart = viewModel::togglePart,
@@ -130,6 +132,7 @@ fun MaintenanceFormScreen(
 private fun MaintenanceFormContent(
     form: MaintenanceForm,
     errors: MaintenanceFormErrors,
+    failedSaves: Int,
     parts: List<Part>,
     onChange: (MaintenanceForm) -> Unit,
     onTogglePart: (Long) -> Unit,
@@ -138,8 +141,9 @@ private fun MaintenanceFormContent(
     modifier: Modifier = Modifier,
     photoSection: @Composable () -> Unit = {},
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    var customPart by remember { mutableStateOf("") }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var customPart by rememberSaveable { mutableStateOf("") }
+    fun String?.isFirst() = this != null && this == errors.first
 
     Column(
         modifier = modifier
@@ -161,7 +165,7 @@ private fun MaintenanceFormContent(
                     Icon(Icons.Filled.CalendarMonth, contentDescription = "Tarih seç")
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.date.isFirst(), failedSaves),
         )
         OutlinedTextField(
             value = form.km,
@@ -171,7 +175,7 @@ private fun MaintenanceFormContent(
             supportingText = { Text(errors.km ?: "Araçtaki km'den büyükse aracın km'si de güncellenir") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.km.isFirst(), failedSaves),
         )
 
         Text("Değişen parçalar", style = MaterialTheme.typography.titleMedium)
@@ -228,7 +232,7 @@ private fun MaintenanceFormContent(
             supportingText = errors.cost?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollToOnError(errors.cost.isFirst(), failedSaves),
         )
         OutlinedTextField(
             value = form.serviceName,

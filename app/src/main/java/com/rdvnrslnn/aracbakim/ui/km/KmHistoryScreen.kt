@@ -34,7 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +63,8 @@ fun KmHistoryScreen(
     onDelete: (KmEntry) -> Unit,
     onBack: () -> Unit,
 ) {
-    var editing by remember { mutableStateOf<KmEntry?>(null) }
+    // Düzenlenen kaydın anahtarı; telefon dönse de pencere açık kalsın diye kaydın kendisi yerine bu tutulur.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -82,18 +83,18 @@ fun KmHistoryScreen(
             contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp),
         ) {
             item { Totals(state) }
-            itemsIndexed(state.entries, key = { _, e -> "${e.log.dateEpochDay}-${e.log.km}" }) { i, entry ->
+            itemsIndexed(state.entries, key = { _, e -> e.key }) { i, entry ->
                 KmRow(
                     entry = entry,
                     newest = i == 0,
                     oldest = i == state.entries.lastIndex,
-                    onClick = { entry.recordId?.let(onOpenRecord) ?: run { editing = entry } },
+                    onClick = { entry.recordId?.let(onOpenRecord) ?: run { editing = entry.key } },
                 )
             }
         }
     }
 
-    editing?.let { entry ->
+    state.entries.find { it.key == editing }?.let { entry ->
         KmEntryDialog(
             entry = entry,
             entries = state.entries,

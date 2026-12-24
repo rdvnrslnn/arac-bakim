@@ -15,7 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,10 +36,10 @@ fun QuickStartDialog(
     onSave: (km: Int, date: LocalDate) -> Unit,
     onSkip: () -> Unit,
 ) {
-    var km by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var pickDate by remember { mutableStateOf(false) }
+    var km by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onSkip,
